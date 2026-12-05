@@ -105,7 +105,7 @@ details[open].box summary::after{content:"–"}
     <label>Noirceur <select id="s-dark"><option value="0">Très clair</option><option value="1">Clair</option><option value="2">Normal</option><option value="3">Foncé</option><option value="4">Très foncé</option></select></label>
     <label>Modèle <select id="s-proto"><option value="auto">Automatique</option><option value="cat">Cat printer (GB01, GT01, MX05…)</option><option value="mxw01">MXW01</option><option value="phomemo">Phomemo (M02, T02…)</option><option value="escpos">ESC/POS générique</option></select></label>
     <label>Largeur du papier <select id="s-paper"><option value="384">57–58 mm</option><option value="576">80 mm</option></select></label>
-    <label>Marge à la fin <select id="s-feed"><option value="40">Courte</option><option value="90">Normale</option><option value="320">Longue</option></select></label>
+    <label>Marge à la fin <select id="s-feed"><option value="40">Courte</option><option value="90">Normale</option><option value="320">Longue</option><option value="640">Très longue</option></select></label>
     <label>Envoi lent (si l'impression se coupe) <input type="checkbox" id="s-slow"></label>
     <label>Inverser l'ordre des points (si l'image sort brouillée) <input type="checkbox" id="s-flip"></label>
     <label>Voir tous les appareils Bluetooth <input type="checkbox" id="s-all"></label>
@@ -581,12 +581,12 @@ async function stream(c,packets,{delay=12,pause=false,chunk=200,onp}={}){
   if(len+p.length>k)await flush();buf.push(p);len+=p.length}
  await flush()}
 
-async function printCat(bm,onp){const lsb=!S.flip,e=CAT_E[S.dark]??0x8800,f=+S.feed||90;
+async function printCat(bm,onp){const lsb=!S.flip,e=CAT_E[S.dark]??0x8800,f=16;
  const P=[catP(0xa3,[0]),Uint8Array.of(0x51,0x78,0xbc,0,1,2,1,0x2d,0xff),catP(0xa4,[50]),catP(0xbd,[32]),catP(0xaf,[e&255,e>>8]),catP(0xbe,[1]),catP(0xa9,[0]),catP(0xa6,LAT_S)];
  for(let y=0;y<bm.h;y++)P.push(catP(0xa2,rowBytes(bm,y,lsb)));
  P.push(catP(0xa6,LAT_E),catP(0xbd,[8]),catP(0xa1,[f&255,f>>8]),catP(0xa3,[0]));
  await stream(BT.tx,P,{delay:12,pause:true,onp})}
-async function printMxw(bm,onp){const lsb=!S.flip,rows=Math.max(bm.h+Math.round((+S.feed||90)/2),90),bw=bm.w>>3;
+async function printMxw(bm,onp){const lsb=!S.flip,rows=Math.max(bm.h,90),bw=bm.w>>3;
  await wr(BT.tx,mxwP(0xa1,[0]));await waitFor(0xa1,1200);
  await wr(BT.tx,mxwP(0xa2,[MXW_I[S.dark]??75]));
  const ack=waitFor(0xa9,2500);await wr(BT.tx,mxwP(0xa9,[rows&255,rows>>8,0x30,0]));await ack;
@@ -596,10 +596,13 @@ async function printMxw(bm,onp){const lsb=!S.flip,rows=Math.max(bm.h+Math.round(
 async function printEsc(bm,onp,pho){const lsb=!!S.flip,wb=bm.w>>3,P=[Uint8Array.of(0x1b,0x40)];
  if(pho)P.push(Uint8Array.of(0x1b,0x61,1),Uint8Array.of(0x1f,0x11,2,4));
  for(let y0=0;y0<bm.h;y0+=255){const n=Math.min(255,bm.h-y0);P.push(Uint8Array.of(0x1d,0x76,0x30,0,wb&255,wb>>8,n&255,n>>8));for(let y=y0;y<y0+n;y++)P.push(rowBytes(bm,y,lsb))}
- P.push(Uint8Array.of(0x1b,0x64,Math.max(1,Math.round((+S.feed||90)/30))));
+ P.push(Uint8Array.of(0x1b,0x64,1));
  if(pho)P.push(Uint8Array.of(0x1f,0x11,8),Uint8Array.of(0x1f,0x11,0x0e),Uint8Array.of(0x1f,0x11,7),Uint8Array.of(0x1f,0x11,9));
  await stream(BT.tx,P,{delay:20,chunk:128,onp})}
-function printBitmap(bm,onp){const k=S.proto==='auto'?BT.kind:S.proto;if(k==='cat')return printCat(bm,onp);if(k==='mxw01')return printMxw(bm,onp);return printEsc(bm,onp,k==='phomemo')}
+function printBitmap(bm,onp){
+ // Marge de fin en lignes blanches : la commande d'avance papier est tronquée ou ignorée par certains modèles.
+ const n=+S.feed||90,b=new Uint8Array(bm.w*(bm.h+n));b.set(bm.b);bm={w:bm.w,h:bm.h+n,b};
+ const k=S.proto==='auto'?BT.kind:S.proto;if(k==='cat')return printCat(bm,onp);if(k==='mxw01')return printMxw(bm,onp);return printEsc(bm,onp,k==='phomemo')}
 
 /* ---------------- interface ---------------- */
 const ICON={
