@@ -105,7 +105,7 @@ details[open].box summary::after{content:"–"}
     <label>Noirceur <select id="s-dark"><option value="0">Très clair</option><option value="1">Clair</option><option value="2">Normal</option><option value="3">Foncé</option><option value="4">Très foncé</option></select></label>
     <label>Modèle <select id="s-proto"><option value="auto">Automatique</option><option value="cat">Cat printer (GB01, GT01, MX05…)</option><option value="mxw01">MXW01</option><option value="phomemo">Phomemo (M02, T02…)</option><option value="escpos">ESC/POS générique</option></select></label>
     <label>Largeur du papier <select id="s-paper"><option value="384">57–58 mm</option><option value="576">80 mm</option></select></label>
-    <label>Marge à la fin <select id="s-feed"><option value="40">Courte</option><option value="90">Normale</option><option value="160">Longue</option></select></label>
+    <label>Marge à la fin <select id="s-feed"><option value="40">Courte</option><option value="90">Normale</option><option value="320">Longue</option></select></label>
     <label>Envoi lent (si l'impression se coupe) <input type="checkbox" id="s-slow"></label>
     <label>Inverser l'ordre des points (si l'image sort brouillée) <input type="checkbox" id="s-flip"></label>
     <label>Voir tous les appareils Bluetooth <input type="checkbox" id="s-all"></label>
@@ -183,6 +183,7 @@ const DEF={tab:'maze',o:{maze:{shape:'rect',level:1,format:'carre'},mandala:{det
 let S=null;try{S=JSON.parse(localStorage.getItem('gribouille')||'null')}catch(e){}
 S=Object.assign(structuredClone(DEF),S||{});
 S.o=Object.assign(structuredClone(DEF.o),S.o||{});for(const k in DEF.o)S.o[k]=Object.assign({},DEF.o[k],S.o[k]||{});
+if(S.feed==160)S.feed=320; // ancienne valeur de « Longue »
 const save=()=>{try{localStorage.setItem('gribouille',JSON.stringify(S))}catch(e){}};
 const newSeed=()=>(Math.random()*4294967296)>>>0;
 const seeds={};for(const k in DEF.o)seeds[k]=newSeed();
@@ -264,7 +265,43 @@ const OBJ={
   sh(x,fan);clipTo(x,fan,()=>{x.beginPath();for(let i=1;i<6;i++){const a=Math.PI+i*Math.PI/6;x.moveTo(50,86);x.lineTo(50+90*Math.cos(a),86+90*Math.sin(a))}x.stroke()});P(x,[40,84,60,84,56,96,44,96])},
  cat(x){P(x,[18,46,24,8,46,30]);P(x,[82,46,76,8,54,30]);P(x,[23,38,26,17,39,30]);P(x,[77,38,74,17,61,30]);E(x,50,58,36,32);E(x,36,52,7,9);E(x,64,52,7,9);dot(x,37,53,3.4);dot(x,65,53,3.4);P(x,[45,64,55,64,50,70]);
   x.beginPath();x.moveTo(50,70);x.quadraticCurveTo(46,78,40,74);x.moveTo(50,70);x.quadraticCurveTo(54,78,60,74);x.moveTo(30,66);x.lineTo(4,62);x.moveTo(30,70);x.lineTo(6,74);x.moveTo(70,66);x.lineTo(96,62);x.moveTo(70,70);x.lineTo(94,74);x.stroke()},
- ufo(x){L(x,50,34,50,22);C(x,50,20,3);sh(x,()=>{x.moveTo(30,52);x.arc(50,52,20,Math.PI,0);x.closePath()});E(x,50,58,46,13);for(const p of[22,36,50,64,78])C(x,p,60,3.2)}
+ ufo(x){L(x,50,34,50,22);C(x,50,20,3);sh(x,()=>{x.moveTo(30,52);x.arc(50,52,20,Math.PI,0);x.closePath()});E(x,50,58,46,13);for(const p of[22,36,50,64,78])C(x,p,60,3.2)},
+ note(x){x.lineWidth*=1.6;L(x,51,76,51,14);x.lineWidth/=1.6;sh(x,()=>{x.moveTo(51,12);x.bezierCurveTo(56,30,80,30,72,54);x.bezierCurveTo(70,40,60,36,51,34);x.closePath()});E(x,38,78,14,10,-.4)},
+ notes(x){x.lineWidth*=1.6;L(x,38,76,38,22);L(x,84,68,84,14);x.lineWidth/=1.6;P(x,[38,20,84,12,84,26,38,34]);E(x,26,80,13,9.5,-.4);E(x,72,72,13,9.5,-.4)},
+ guitar(x){P(x,[43,1,57,1,57,12,43,12]);P(x,[46,10,54,10,54,44,46,44]);L(x,46,21,54,21);L(x,46,31,54,31);
+  blob(x,[[50,74,24],[50,48,17]]);C(x,50,62,7.5);P(x,[40,82,60,82,60,88,40,88]);x.beginPath();for(const s of[48,52]){x.moveTo(s,5);x.lineTo(s,84)}x.stroke()},
+ drum(x){const body=()=>{x.moveTo(16,40);x.lineTo(16,78);x.ellipse(50,78,34,10,0,Math.PI,0,true);x.lineTo(84,40);x.closePath()};
+  sh(x,body);clipTo(x,body,()=>{x.beginPath();x.moveTo(16,46);for(let i=1;i<=6;i++)x.lineTo(16+i*11.33,i%2?86:46);x.stroke()});
+  E(x,50,40,34,10);x.beginPath();x.moveTo(42,36);x.lineTo(22,8);x.moveTo(58,36);x.lineTo(80,10);x.stroke();C(x,22,8,3.5);C(x,80,10,3.5)},
+ piano(x){P(x,[4,28,96,28,96,82,4,82]);L(x,4,42,96,42);x.beginPath();for(let i=1;i<7;i++){const X=4+92*i/7;x.moveTo(X,42);x.lineTo(X,82)}x.stroke();
+  for(const i of[1,2,4,5,6]){const X=4+92*i/7;P(x,[X-4,42,X+4,42,X+4,66,X-4,66])}C(x,14,35,3);C(x,24,35,3)},
+ mic(x){P(x,[43,46,57,46,53,94,47,94]);const head=()=>circ(x,50,26,19);sh(x,head);
+  clipTo(x,head,()=>{x.beginPath();for(let d=-40;d<=40;d+=12){x.moveTo(50+d-20,6);x.lineTo(50+d+20,46);x.moveTo(50+d+20,6);x.lineTo(50+d-20,46)}x.stroke()});P(x,[39,42,61,42,61,50,39,50])},
+ maraca(x){P(x,[52,58,60,55,76,94,68,97]);const head=()=>x.ellipse(46,34,22,27,-.35,0,TAU);sh(x,head);
+  clipTo(x,head,()=>{x.beginPath();for(const y of[26,42]){x.moveTo(16,y+8);for(let i=1;i<9;i++)x.lineTo(16+i*8,y+(i%2?-4:4)+8-i*1.6)}x.stroke()})},
+ soccer(x){const ball=()=>circ(x,50,50,44);sh(x,ball);clipTo(x,ball,()=>{
+  const st=TAU/5,a0=-Math.PI/2,pent=(cx,cy,q,a)=>[0,1,2,3,4].flatMap(j=>[cx+q*Math.cos(a+j*st),cy+q*Math.sin(a+j*st)]);
+  const outs=[0,1,2,3,4].map(k=>{const c=a0+k*st+st/2;return pent(50+44*Math.cos(c),50+44*Math.sin(c),16,c+Math.PI)});
+  x.beginPath();
+  for(let k=0;k<5;k++){const a=a0+k*st,ex=50+31*Math.cos(a),ey=50+31*Math.sin(a);x.moveTo(50+15*Math.cos(a),50+15*Math.sin(a));x.lineTo(ex,ey);
+   for(const o of[outs[k],outs[(k+4)%5]]){let b=0,bd=1e9;for(let j=0;j<10;j+=2){const d=Math.hypot(o[j]-ex,o[j+1]-ey);if(d<bd){bd=d;b=j}}x.moveTo(ex,ey);x.lineTo(o[b],o[b+1])}}
+  x.stroke();P(x,pent(50,50,15,a0));for(const o of outs)P(x,o)})},
+ basket(x){const ball=()=>circ(x,50,50,44);sh(x,ball);clipTo(x,ball,()=>{x.beginPath();x.moveTo(50,0);x.lineTo(50,100);x.moveTo(0,50);x.lineTo(100,50);x.moveTo(20,8);x.quadraticCurveTo(44,50,20,92);x.moveTo(80,8);x.quadraticCurveTo(56,50,80,92);x.stroke()})},
+ tball(x){const ball=()=>circ(x,50,50,40);sh(x,ball);clipTo(x,ball,()=>{x.beginPath();x.arc(10,50,30,-1.2,1.2);x.moveTo(90+30*Math.cos(Math.PI-1.2),50+30*Math.sin(Math.PI-1.2));x.arc(90,50,30,Math.PI-1.2,Math.PI+1.2);x.stroke()})},
+ racket(x){P(x,[57,58,64,63,90,93,84,98]);L(x,72,76,78,71);L(x,76,82,82,77);L(x,80,88,86,83);
+  const head=()=>x.ellipse(40,36,25,32,-.65,0,TAU);sh(x,head);
+  clipTo(x,head,()=>{x.save();x.translate(40,36);x.rotate(-.65);x.beginPath();for(let d=-30;d<=30;d+=9){x.moveTo(d,-40);x.lineTo(d,40);x.moveTo(-40,d);x.lineTo(40,d)}x.stroke();x.restore()});
+  x.save();x.lineWidth*=1.8;x.beginPath();head();x.stroke();x.restore()},
+ trophy(x){x.beginPath();x.moveTo(28,22);x.bezierCurveTo(8,20,8,46,34,46);x.moveTo(72,22);x.bezierCurveTo(92,20,92,46,66,46);x.stroke();
+  sh(x,()=>{x.moveTo(26,12);x.lineTo(74,12);x.bezierCurveTo(74,46,62,58,50,58);x.bezierCurveTo(38,58,26,46,26,12);x.closePath()});
+  P(x,starPts(50,32,10,4.5,5));P(x,[45,58,55,58,58,74,42,74]);P(x,[30,74,70,74,74,86,26,86]);P(x,[22,86,78,86,78,95,22,95])},
+ medal(x){P(x,[28,2,42,2,56,46,42,46]);P(x,[72,2,58,2,44,46,58,46]);C(x,50,66,26);C(x,50,66,18);P(x,starPts(50,67,11,5,5))},
+ shoe(x){sh(x,()=>{x.moveTo(10,72);x.lineTo(10,42);x.quadraticCurveTo(10,34,18,34);x.lineTo(34,34);x.quadraticCurveTo(40,50,54,50);x.lineTo(62,50);x.quadraticCurveTo(90,52,93,68);x.lineTo(93,72);x.closePath()});
+  sh(x,()=>{x.moveTo(6,72);x.lineTo(96,72);x.quadraticCurveTo(98,84,88,84);x.lineTo(14,84);x.quadraticCurveTo(4,84,6,72);x.closePath()});
+  x.beginPath();x.moveTo(24,62);x.quadraticCurveTo(50,52,78,62);x.moveTo(10,46);x.lineTo(28,46);x.stroke();L(x,36,40,42,36);L(x,40,45,47,41);L(x,45,49,52,45);C(x,16,40,2.5)},
+ goal(x){const net=()=>{x.moveTo(8,22);x.lineTo(92,22);x.lineTo(92,92);x.lineTo(8,92);x.closePath()};sh(x,net);
+  clipTo(x,net,()=>{x.beginPath();for(let d=8;d<=92;d+=9){x.moveTo(d,22);x.lineTo(d,92)}for(let d=22;d<=92;d+=9){x.moveTo(8,d);x.lineTo(92,d)}x.stroke()});
+  x.save();x.lineWidth*=2.2;L(x,8,92,8,22,92,22,92,92);x.restore()}
 };
 
 /* ---------------- labyrinthes ---------------- */
@@ -388,7 +425,7 @@ function hills(x,X0,X1,gy,r,amp){x.beginPath();x.moveTo(X0,gy);const n=2+Math.fl
 function waves(x,X0,X1,wy,s){const n=Math.max(4,Math.round((X1-X0)/s)),seg=(X1-X0)/n;x.beginPath();x.moveTo(X0,wy);for(let i=0;i<n;i++)x.quadraticCurveTo(X0+(i+.5)*seg,wy-seg*.38,X0+(i+1)*seg,wy);x.stroke()}
 function genScene(W,H,o,r){const[c,x]=mk(W,H),lw=LW();x.lineWidth=lw;x.fillStyle='#fff';
  const m=lw+6,X0=m,X1=W-m,Y0=m,Y1=H-m,A=H/W;
- const th=o.theme==='surprise'?pick(r,['jardin','mer','espace','maison']):o.theme;
+ const th=o.theme==='surprise'?pick(r,['jardin','mer','espace','maison','musique','sport']):o.theme;
  const placed=[];
  const put=(nm,cx,cy,s,f={})=>{x.save();x.translate(cx,cy);if(f.rot)x.rotate(f.rot);if(f.flip)x.scale(-1,1);x.scale(s/100,s/100);x.translate(-50,-50);x.lineWidth=lw*100/s;x.fillStyle='#fff';x.strokeStyle='#000';OBJ[nm](x,r);x.restore();placed.push([cx,cy,s*.4])};
  const free=(cx,cy,q,ov)=>placed.every(([a,b,p])=>Math.hypot(a-cx,b-cy)>(q+p)*(1-ov));
@@ -423,6 +460,23 @@ function genScene(W,H,o,r){const[c,x]=mk(W,H),lw=LW();x.lineWidth=lw;x.fillStyle
   many('fish',2+Math.round(A*1.4),{s:[.24,.36],y:[wy+W*.04,sy],flip:true,ov:-.15});
   many(pick(r,['starfish','shell']),1,{s:[.14,.18],base:[sy+W*.08,Y1-W*.005]});
   many('bubble',3+Math.round(A*2),{s:[.04,.07],y:[wy+W*.03,sy-W*.02],ov:0});
+ }else if(th==='musique'){
+  const sy=Y0+W*.1,gap=W*.035,low=sy+4*gap+W*.06;
+  x.beginPath();for(let i=0;i<5;i++){const y=sy+i*gap;x.moveTo(X0,y);x.bezierCurveTo(X0+(X1-X0)*.33,y-W*.05,X0+(X1-X0)*.66,y+W*.05,X1,y)}x.stroke();
+  many('notes',1,{s:[.2,.24],y:[sy-W*.07,low],ov:.1});
+  many('note',2,{s:[.13,.17],y:[sy-W*.06,low],ov:.1});
+  many('guitar',1,{s:[.48,.56],y:[low,Y1],rot:.6});
+  many('drum',1,{s:[.32,.38],base:[Y1-W*.03,Y1-W*.005]});
+  for(let i=0;i<1+Math.round(A*.6);i++)many(pick(r,['piano','mic','maraca']),1,{s:[.26,.32],y:[low,Y1]});
+  for(let i=0;i<Math.round(2*A);i++)many(pick(r,['note','notes']),1,{s:[.1,.14],y:[Y0,Y1],ov:0});
+ }else if(th==='sport'){
+  const gy=Y1-Math.min((Y1-Y0)*.2,W*.2);x.beginPath();x.moveTo(X0,gy);x.lineTo(X1,gy);x.stroke();
+  many('goal',1,{s:[.5,.56],base:[gy+W*.05,gy+W*.055]});
+  many('trophy',1,{s:[.3,.36],y:[Y0,gy]});
+  many('soccer',1+Math.round(A*.5),{s:[.2,.26],base:[gy+W*.06,Y1-W*.005],ov:.1});
+  many(pick(r,['basket','tball']),1,{s:[.16,.22],y:[Y0,gy]});
+  for(let i=0;i<1+Math.round(A*.6);i++)many(pick(r,['racket','medal','shoe']),1,{s:[.24,.3],y:[Y0,Y1]});
+  many('star',Math.round(3*A),{s:[.06,.1],y:[Y0,gy],ov:0});
  }else{
   many('planet',1,{s:[.42,.5],y:[Y0,Y1]});
   many('rocket',1,{s:[.44,.54],y:[Y0,Y1],rot:.9});
@@ -560,7 +614,7 @@ const OPT={
  maze:[['shape','Forme',[['rect','Carré'],['round','Rond']]],['level','Niveau',[[0,'Facile'],[1,'Moyen'],[2,'Difficile'],[3,'Expert']]],['format','Format',FMT]],
  mandala:[['detail','Détails',[[0,'Simple'],[1,'Moyen'],[2,'Fin']]],['format','Format',FMT]],
  vitrail:[['shape','Motif',[['aucune','Aucun'],['coeur','Cœur'],['etoile','Étoile'],['rond','Rond']]],['detail','Cases',[[0,'Grosses'],[1,'Moyennes'],[2,'Petites']]],['format','Format',FMT]],
- scene:[['theme','Thème',[['jardin','Jardin'],['mer','Mer'],['espace','Espace'],['maison','Maison'],['surprise','Surprise']]],['format','Format',FMT]],
+ scene:[['theme','Thème',[['jardin','Jardin'],['mer','Mer'],['espace','Espace'],['maison','Maison'],['musique','Musique'],['sport','Sport'],['surprise','Surprise']]],['format','Format',FMT]],
  name:[['text','Texte','text'],['motif','Intérieur',[['uni','Vide'],['pois','Pois'],['rayures','Rayures'],['coeurs','Cœurs']]],['dir','Sens',[['long','En long'],['travers','En travers']]]]};
 const COMMON=[['thick','Traits',[[false,'Fins'],[true,'Épais']]]];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
