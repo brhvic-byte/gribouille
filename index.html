@@ -58,7 +58,8 @@ button,select,input{font:inherit;color:inherit}
 .opts{padding-top:10px}
 .row{display:flex;align-items:flex-start;gap:10px;margin:8px 0}
 .row>b{font-size:14px;font-weight:600;color:var(--mut);width:78px;flex:none;padding-top:10px}
-.tab{letter-spacing:-.2px;padding-inline:1px}
+.tab{letter-spacing:-.2px;padding-inline:1px;flex-basis:calc(25% - 6px)}
+.tabs{flex-wrap:wrap}
 .seg{display:flex;flex-wrap:wrap;gap:6px;flex:1}
 .seg button{min-height:40px;padding:6px 13px;border-radius:999px;border:0;background:var(--chip);font-weight:600;font-size:14px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
@@ -179,7 +180,7 @@ if(window.AndroidBle&&!navigator.bluetooth){
 }
 
 /* ---------------- état ---------------- */
-const DEF={tab:'maze',o:{maze:{shape:'rect',level:1,format:'carre'},mandala:{detail:1,format:'carre'},vitrail:{shape:'coeur',detail:1,format:'carre'},scene:{theme:'jardin',format:'carre'},name:{text:'',motif:'pois',dir:'long'}},thick:false,dark:3,proto:'auto',paper:384,feed:90,slow:false,flip:false,all:false};
+const DEF={tab:'maze',o:{maze:{shape:'rect',level:1,format:'carre'},mandala:{detail:1,format:'carre'},vitrail:{shape:'coeur',detail:1,format:'carre'},scene:{theme:'jardin',format:'carre'},name:{text:'',motif:'pois',dir:'long'},sudoku:{size:4,level:0},dots:{level:0},games:{game:'navale',level:0}},thick:false,dark:3,proto:'auto',paper:384,feed:90,slow:false,flip:false,all:false};
 let S=null;try{S=JSON.parse(localStorage.getItem('gribouille')||'null')}catch(e){}
 S=Object.assign(structuredClone(DEF),S||{});
 S.o=Object.assign(structuredClone(DEF.o),S.o||{});for(const k in DEF.o)S.o[k]=Object.assign({},DEF.o[k],S.o[k]||{});
@@ -519,7 +520,91 @@ async function genName(W,_H,o,r){await fontsReady();const lw=LW(),txt=(o.text||'
   x.save();x.translate(cx,cy);x.rotate((r()-.5)*.8);x.scale(s/100,s/100);x.translate(-50,-50);x.lineWidth=lw*100/s;x.fillStyle='#fff';OBJ[pick(r,kinds)](x,r);x.restore()}
  return{canvas:c}}
 
-const GEN={maze:genMaze,mandala:genMandala,vitrail:genVitrail,scene:genScene,name:genName};
+/* ---------------- sudoku ---------------- */
+const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function sudoku(n,r,givens){const b=n===4?2:3,N=n*n;
+ const cand=(g,i)=>{const y=i/n|0,x=i%n,by=y-y%b,bx=x-x%b,u=new Set();for(let k=0;k<n;k++){u.add(g[y*n+k]);u.add(g[k*n+x]);u.add(g[(by+(k/b|0))*n+bx+k%b])}const c=[];for(let v=1;v<=n;v++)if(!u.has(v))c.push(v);return c};
+ // Case la plus contrainte d'abord ; compte jusqu'à lim solutions et laisse la grille remplie si lim est atteint.
+ const solve=(g,lim,rand)=>{let bi=-1,bc;for(let i=0;i<N;i++)if(!g[i]){const c=cand(g,i);if(bi<0||c.length<bc.length){bi=i;bc=c;if(c.length<2)break}}
+  if(bi<0)return 1;if(rand)shuffle(bc,r);let s=0;for(const v of bc){g[bi]=v;s+=solve(g,lim-s,rand);if(s>=lim)return s}g[bi]=0;return s};
+ const sol=new Array(N).fill(0);solve(sol,1,true);
+ const p=sol.slice();let left=N;
+ for(const i of shuffle([...Array(N).keys()],r)){if(left<=givens)break;const v=p[i];p[i]=0;if(solve(p.slice(),2,false)===1)left--;else p[i]=v}
+ return{p,sol}}
+async function genSudoku(W,H,o,r){await fontsReady();const lw=LW(),n=o.size==9?9:4,b=n===4?2:3,{p,sol}=sudoku(n,r,(n===9?[40,32,27]:[9,7,5])[o.level]??7);
+ const m=lw+10,cs=Math.floor((W-2*m)/n),G=cs*n,ox=(W-G)/2;
+ const draw=full=>{const[c,x]=mk(W,W);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#000';
+  for(let i=0;i<=n;i++){x.lineWidth=i%b?Math.max(2,lw-1):lw+2;x.beginPath();x.moveTo(ox+i*cs,ox);x.lineTo(ox+i*cs,ox+G);x.moveTo(ox,ox+i*cs);x.lineTo(ox+G,ox+i*cs);x.stroke()}
+  for(let i=0;i<n*n;i++){const v=p[i]||(full?sol[i]:0);if(!v)continue;x.font=`${p[i]?700:500} ${Math.round(cs*(p[i]?.62:.5))}px Fredoka, sans-serif`;x.fillText(v,ox+(i%n+.5)*cs,ox+((i/n|0)+.55)*cs)}
+  return c};
+ return{canvas:draw(false),solution:draw(true)}}
+
+/* ---------------- points à relier ---------------- */
+const SEG={L:(a,b,c,d)=>[[a,b],[c,d]],
+ Q:(a,b,cx,cy,c,d)=>Array.from({length:25},(_,i)=>{const t=i/24,u=1-t;return[u*u*a+2*u*t*cx+t*t*c,u*u*b+2*u*t*cy+t*t*d]}),
+ A:(cx,cy,R,a0,a1)=>Array.from({length:41},(_,i)=>{const a=a0+(a1-a0)*i/40;return[cx+R*Math.cos(a),cy+R*Math.sin(a)]})};
+const polySeg=p=>{const s=[];for(let i=0;i<p.length;i+=2)s.push(SEG.L(p[i],p[i+1],p[(i+2)%p.length],p[(i+3)%p.length]));return s};
+const heartArc=(t0,t1)=>Array.from({length:41},(_,i)=>{const t=t0+(t1-t0)*i/40,hx=16*Math.sin(t)**3,hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);return[50+hx*2.8,50-(hy+2.5)*2.8]});
+const DOTS=[
+ {segs:polySeg(starPts(50,54,47,19,5))},
+ {segs:[heartArc(0,Math.PI),heartArc(Math.PI,TAU)]},
+ {segs:polySeg([16,94,16,48,8,52,50,12,64,25,64,14,74,14,74,34,92,52,84,48,84,94]),extra(x){P(x,[42,94,42,70,58,70,58,94]);P(x,[24,58,36,58,36,70,24,70])}},
+ {segs:[SEG.Q(8,50,30,16,66,38),SEG.L(66,38,92,22),SEG.L(92,22,82,50),SEG.L(82,50,92,78),SEG.L(92,78,66,62),SEG.Q(66,62,30,84,8,50)],extra(x){C(x,24,44,4);dot(x,24,44,1.6);x.beginPath();x.arc(14,50,18,-.5,.5);x.stroke()}},
+ {segs:[SEG.Q(50,92,14,92,14,58),SEG.L(14,58,20,12),SEG.L(20,12,40,32),SEG.Q(40,32,50,28,60,32),SEG.L(60,32,80,12),SEG.L(80,12,86,58),SEG.Q(86,58,86,92,50,92)],
+  extra(x){C(x,36,54,5);C(x,64,54,5);dot(x,36,54,2);dot(x,64,54,2);P(x,[46,64,54,64,50,69]);x.beginPath();x.moveTo(50,69);x.quadraticCurveTo(46,76,40,73);x.moveTo(50,69);x.quadraticCurveTo(54,76,60,73);x.moveTo(30,68);x.lineTo(16,66);x.moveTo(30,72);x.lineTo(17,75);x.moveTo(70,68);x.lineTo(84,66);x.moveTo(70,72);x.lineTo(83,75);x.stroke()}},
+ {segs:polySeg([20,86,6,62,48,62,48,8,86,56,52,56,52,62,94,62,80,86]),extra(x){for(const p of[32,50,68])C(x,p,73,3.5)}},
+ {segs:polySeg([50,4,70,28,60,28,80,52,66,52,88,78,56,78,56,94,44,94,44,78,12,78,34,52,20,52,40,28,30,28]),extra(x){for(const[a,b]of[[46,40],[56,62],[36,68],[66,70]])C(x,a,b,3.5)}},
+ {segs:[SEG.Q(50,4,68,18,66,56),SEG.L(66,56,82,80),SEG.L(82,80,64,76),SEG.L(64,76,60,90),SEG.L(60,90,40,90),SEG.L(40,90,36,76),SEG.L(36,76,18,80),SEG.L(18,80,34,56),SEG.Q(34,56,32,18,50,4)],extra(x){C(x,50,40,8);C(x,50,40,4)}},
+ {segs:[SEG.A(50,50,42,-Math.PI/3,-5*Math.PI/3),SEG.A(66,50,36.74,1.434,TAU-1.434)],extra(x){C(x,18,50,4);C(x,24,30,3.5)}}];
+// N points répartis sur la longueur, en gardant toujours un point à chaque coin (début de segment).
+function dotsOf(segs,N){const sl=s=>{let l=0;for(let i=1;i<s.length;i++)l+=Math.hypot(s[i][0]-s[i-1][0],s[i][1]-s[i-1][1]);return l};
+ const Ls=segs.map(sl),T=Ls.reduce((a,b)=>a+b,0),out=[];
+ segs.forEach((s,k)=>{const m=Math.max(1,Math.round(N*Ls[k]/T));for(let j=0;j<m;j++){let d=Ls[k]*j/m;
+  for(let i=1;i<s.length;i++){const l=Math.hypot(s[i][0]-s[i-1][0],s[i][1]-s[i-1][1]);if(d<=l||i===s.length-1){const t=l?Math.min(1,d/l):0;out.push([s[i-1][0]+(s[i][0]-s[i-1][0])*t,s[i-1][1]+(s[i][1]-s[i-1][1])*t]);break}d-=l}}});
+ return out}
+async function genDots(W,H,o,r){await fontsReady();const lw=LW(),shp=pick(r,DOTS),m=30,k=(W-2*m)/100;
+ const P=dotsOf(shp.segs,[16,30,48][o.level]??30).map(p=>[m+p[0]*k,m+p[1]*k]),cx=P.reduce((a,p)=>a+p[0],0)/P.length,cy=P.reduce((a,p)=>a+p[1],0)/P.length,fs=Math.max(11,Math.round(W/30));
+ const draw=full=>{const[c,x]=mk(W,W);
+  if(shp.extra){x.save();x.translate(m,m);x.scale(k,k);x.lineWidth=lw/k;x.fillStyle='#fff';shp.extra(x);x.restore()}
+  if(full){x.lineWidth=lw;x.beginPath();P.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.stroke()}
+  x.fillStyle='#000';x.font=`600 ${fs}px Fredoka, sans-serif`;x.textAlign='center';x.textBaseline='middle';
+  // Numéro placé perpendiculairement au tracé, côté extérieur : évite les chevauchements aux pointes.
+  const boxes=[];
+  P.forEach((p,i)=>{x.beginPath();x.arc(p[0],p[1],i?lw*.9:lw*1.7,0,TAU);x.fill();const a=P[(i+P.length-1)%P.length],b=P[(i+1)%P.length];let nx=a[1]-b[1],ny=b[0]-a[0],d=Math.hypot(nx,ny)||1;if(nx*(p[0]-cx)+ny*(p[1]-cy)<0){nx=-nx;ny=-ny}
+   const tx=p[0]-(a[0]+b[0])/2,ty=p[1]-(a[1]+b[1])/2,t=Math.hypot(tx,ty);if(t>d*.12){nx=tx;ny=ty;d=t} // coin marqué : côté extérieur du virage
+   const w=x.measureText(i+1).width,pos=[1,-1,1.9,-1.9].map(s=>[p[0]+s*nx/d*fs*.95,p[1]+s*ny/d*fs*.95]);
+   const [X,Y]=pos.find(([X,Y])=>!boxes.some(q=>Math.abs(q[0]-X)<(q[2]+w)/2+fs*.35&&Math.abs(q[1]-Y)<fs*.9))||pos[0]; // côté libre, sinon l'extérieur
+   boxes.push([X,Y,w]);x.fillText(i+1,X,Y)});
+  return c};
+ return{canvas:draw(false),solution:draw(true)}}
+
+/* ---------------- jeux ---------------- */
+const WORDS=[['CHAT','LOUP','VACHE','POULE','LAPIN','POMME','FRAISE','BATEAU','AVION','FUSEE','ETOILE','MAISON','CHIEN','OURS','TIGRE','ZEBRE','CRABE','BALLON','ROBOT','PIRATE','SAPIN','NEIGE','GATEAU','DRAGON','LUTIN','CRAYON','TORTUE','LIVRE','VELO','TRAIN'],
+ ['ELEPHANT','CROCODILE','PAPILLON','ESCARGOT','DINOSAURE','PINGOUIN','KANGOUROU','TROMPETTE','CHOCOLAT','TOBOGGAN','PARAPLUIE','CHATEAU','SORCIERE','LICORNE','HELICOPTERE','ORDINATEUR','BIBERON','HIPPOPOTAME','TELESCOPE','ARAIGNEE']];
+async function genGames(W,H,o,r){await fontsReady();const lw=LW(),hard=o.level>0,m=lw+12;
+ const T=(x,t,s,X,Y,al)=>{x.font=`700 ${s}px Fredoka, sans-serif`;x.textAlign=al||'center';x.textBaseline='middle';x.fillStyle='#000';x.fillText(t,X,Y)};
+ if(o.game==='morpion'){const k=hard?4:3,g=Math.floor((W-3*m)/2),H2=70+3*(g+m)+40,[c,x]=mk(W,H2);
+  T(x,'MORPION',22,W/2,24);T(x,`Aligne ${k} symboles pour gagner`,13,W/2,48);x.lineWidth=lw+1;
+  for(let j=0;j<3;j++)for(let i=0;i<2;i++){const X=m+i*(g+m),Y=66+j*(g+m);x.beginPath();for(let t=1;t<k;t++){x.moveTo(X+t*g/k,Y+4);x.lineTo(X+t*g/k,Y+g-4);x.moveTo(X+4,Y+t*g/k);x.lineTo(X+g-4,Y+t*g/k)}x.stroke()}
+  T(x,'X : ______      O : ______',15,W/2,H2-26);return{canvas:c}}
+ if(o.game==='pendu'){const w=pick(r,WORDS[hard?1:0]),bw=Math.min(40,Math.floor((W-2*m)/w.length)),gh=Math.round(W*.55),ab=Math.floor((W-2*m)/7),wy=50+gh+60,H2=wy+24+4*(ab+6)+16;
+  const draw=full=>{const[c,x]=mk(W,H2);T(x,'PENDU',22,W/2,24);
+   x.lineWidth=lw;x.beginPath();x.moveTo(m+10,50+gh);x.lineTo(W*.6,50+gh);x.stroke();T(x,'Chaque erreur = un trait du pendu',12,W/2,50+gh+18);
+   const wx=(W-bw*w.length)/2;for(let i=0;i<w.length;i++){x.beginPath();x.moveTo(wx+i*bw+4,wy);x.lineTo(wx+(i+1)*bw-4,wy);x.stroke();if(full)T(x,w[i],Math.round(bw*.7),wx+(i+.5)*bw,wy-bw*.45)}
+   x.lineWidth=2;for(let i=0;i<26;i++){const X=m+(i%7)*ab,Y=wy+24+Math.floor(i/7)*(ab+6);x.strokeRect(X+3,Y,ab-6,ab-6);T(x,String.fromCharCode(65+i),Math.round(ab*.5),X+ab/2,Y+(ab-6)/2)}
+   return c};
+  return{canvas:draw(false),solution:draw(true)}}
+ const n=hard?10:8,ships=hard?[['Porte-avions',5],['Croiseur',4],['Contre-torpilleur',3],['Sous-marin',3],['Torpilleur',2]]:[['Croiseur',4],['Sous-marin',3],['Torpilleur',2],['Canot',2]];
+ const lab=20,cs=Math.floor((W-2*m-lab)/n),G=cs*n,ox=(W-G+lab)/2,gh=G+lab+34,sq=Math.round(cs*.55),H2=46+2*gh+20+ships.length*(sq+10)+16,[c,x]=mk(W,H2);
+ T(x,'BATAILLE NAVALE',22,W/2,24);
+ const grid=(y0,title)=>{T(x,title,16,ox-lab,y0+10,'left');const gy=y0+24+lab;x.lineWidth=2;x.beginPath();for(let i=0;i<=n;i++){x.moveTo(ox+i*cs,gy);x.lineTo(ox+i*cs,gy+G);x.moveTo(ox,gy+i*cs);x.lineTo(ox+G,gy+i*cs)}x.stroke();x.lineWidth=lw;x.strokeRect(ox,gy,G,G);
+  for(let i=0;i<n;i++){T(x,String.fromCharCode(65+i),Math.round(cs*.42),ox+(i+.5)*cs,gy-lab/2);T(x,String(i+1),Math.round(cs*.4),ox-lab/2,gy+(i+.5)*cs)}};
+ grid(46,'Ma flotte');grid(46+gh,'Mes tirs');
+ let y=46+2*gh;T(x,'Mes bateaux :',15,ox-lab,y,'left');y+=20;x.lineWidth=2;
+ for(const[nm,len]of ships){T(x,nm,13,ox-lab,y+sq/2,'left');for(let i=0;i<len;i++)x.strokeRect(W-m-(len-i)*(sq+4),y,sq,sq);y+=sq+10}
+ return{canvas:c}}
+
+const GEN={maze:genMaze,mandala:genMandala,vitrail:genVitrail,scene:genScene,name:genName,sudoku:genSudoku,dots:genDots,games:genGames};
 
 /* ---------------- bitmap ---------------- */
 function bitsOf(c){const w=c.width,h=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,b=new Uint8Array(w*h);for(let i=0,p=0;i<b.length;i++,p+=4)b[i]=d[p]+d[p+1]+d[p+2]<450?1:0;return{w,h,b}}
@@ -611,14 +696,20 @@ const ICON={
  vitrail:'<svg viewBox="0 0 32 32" style="stroke:#d99a00"><rect x="3" y="3" width="26" height="26" rx="4"/><path d="M3 13l9-2 5 6-4 12M12 11l4-8M17 17l12-3M17 17l7 12"/></svg>',
  scene:'<svg viewBox="0 0 32 32" style="stroke:#2f4fc9"><path d="M4 16c4-7 14-8 19 0-5 8-15 7-19 0z"/><path d="M23 16l6-5v10z"/><circle cx="10" cy="14.5" r="1.4" fill="#2f4fc9"/></svg>',
  name:'<svg viewBox="0 0 32 32" style="stroke:#ff6b57"><path d="M4 27 11 6h4l7 21M7.5 19h11"/><path d="M26 5l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z"/></svg>'};
-const TABS=[['maze','Labyrinthe'],['mandala','Mandala'],['vitrail','Vitrail'],['scene','Dessins'],['name','Prénom']];
+ICON.sudoku='<svg viewBox="0 0 32 32" style="stroke:#2f4fc9"><rect x="4" y="4" width="24" height="24" rx="3"/><path d="M12 4v24M20 4v24M4 12h24M4 20h24"/></svg>';
+ICON.dots='<svg viewBox="0 0 32 32" style="stroke:#ff6b57"><path d="M6 24 12 8l8 14 6-12" stroke-dasharray="2 4"/><circle cx="6" cy="24" r="2" fill="#ff6b57"/><circle cx="12" cy="8" r="2" fill="#ff6b57"/><circle cx="20" cy="22" r="2" fill="#ff6b57"/><circle cx="26" cy="10" r="2" fill="#ff6b57"/></svg>';
+ICON.games='<svg viewBox="0 0 32 32" style="stroke:#d99a00"><path d="M12 4v24M20 4v24M4 12h24M4 20h24M5.5 5.5l4 4M9.5 5.5l-4 4"/><circle cx="24" cy="24" r="2.6"/></svg>';
+const TABS=[['maze','Labyrinthe'],['mandala','Mandala'],['vitrail','Vitrail'],['scene','Dessins'],['name','Prénom'],['sudoku','Sudoku'],['dots','Points'],['games','Jeux']];
 const FMT=[['carre','Carré'],['portrait','Long'],['ruban','Très long']];
 const OPT={
  maze:[['shape','Forme',[['rect','Carré'],['round','Rond']]],['level','Niveau',[[0,'Facile'],[1,'Moyen'],[2,'Difficile'],[3,'Expert']]],['format','Format',FMT]],
  mandala:[['detail','Détails',[[0,'Simple'],[1,'Moyen'],[2,'Fin']]],['format','Format',FMT]],
  vitrail:[['shape','Motif',[['aucune','Aucun'],['coeur','Cœur'],['etoile','Étoile'],['rond','Rond']]],['detail','Cases',[[0,'Grosses'],[1,'Moyennes'],[2,'Petites']]],['format','Format',FMT]],
  scene:[['theme','Thème',[['jardin','Jardin'],['mer','Mer'],['espace','Espace'],['maison','Maison'],['musique','Musique'],['sport','Sport'],['surprise','Surprise']]],['format','Format',FMT]],
- name:[['text','Texte','text'],['motif','Intérieur',[['uni','Vide'],['pois','Pois'],['rayures','Rayures'],['coeurs','Cœurs']]],['dir','Sens',[['long','En long'],['travers','En travers']]]]};
+ name:[['text','Texte','text'],['motif','Intérieur',[['uni','Vide'],['pois','Pois'],['rayures','Rayures'],['coeurs','Cœurs']]],['dir','Sens',[['long','En long'],['travers','En travers']]]],
+ sudoku:[['size','Taille',[[4,'4×4 enfants'],[9,'9×9 adultes']]],['level','Niveau',[[0,'Facile'],[1,'Moyen'],[2,'Difficile']]]],
+ dots:[['level','Points',[[0,'Peu'],[1,'Moyen'],[2,'Beaucoup']]]],
+ games:[['game','Jeu',[['navale','Bataille navale'],['morpion','Morpion'],['pendu','Pendu']]],['level','Niveau',[[0,'Facile'],[1,'Difficile']]]]};
 const COMMON=[['thick','Traits',[[false,'Fins'],[true,'Épais']]]];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -633,7 +724,7 @@ function buildOpts(){const o=S.o[S.tab],rows=OPT[S.tab].map(([k,l,items])=>{
  const com=COMMON.map(([k,l,items])=>`<div class="row"><b>${l}</b><div class="seg" role="group" aria-label="${l}">${items.map(([v,t])=>`<button type="button" data-c="${k}" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${t}</button>`).join('')}</div></div>`);
  $('#opts').innerHTML=rows.join('')+com.join('');
  const t=$('#txt');if(t){let tm;t.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{S.o.name.text=t.value;save();render()},350)})}
- $('#sol').hidden=S.tab!=='maze'}
+}
 
 const cur={job:null,sol:false};let rTok=0;
 async function render(){const tok=++rTok,tab=S.tab,o=S.o[tab],W=+S.paper||384,H=Math.round(W*(FR[o.format]||1));
@@ -645,7 +736,7 @@ function paint(anim){const src=cur.sol&&cur.job.solution?cur.job.solution:cur.jo
  const pp=$('#paper');pp.style.width=`min(80%, 400px, calc(58vh * ${(bm.w/bm.h).toFixed(4)}))`;if(anim){pp.classList.remove('feed');void pp.offsetWidth;pp.classList.add('feed')}
  const mmW=Math.round((+S.paper||384)/8),mmH=Math.round(bm.h/8);
  $('#info').textContent=`Ticket de ${mmW} × ${mmH} mm`+(cur.sol?' · solution':'');
- const s=$('#sol');s.setAttribute('aria-pressed',String(cur.sol))}
+ const s=$('#sol');s.hidden=!cur.job.solution;s.setAttribute('aria-pressed',String(cur.sol))}
 
 function btProblem(){if(window.self!==window.top)return"Ici, c'est un aperçu : le Bluetooth est bloqué dans cette fenêtre intégrée. Pour imprimer, ouvre Gribouille depuis son adresse https dans Chrome sur ton téléphone Android.";
  if(navigator.bluetooth)return'';
@@ -686,7 +777,7 @@ const pb=btProblem();if(pb){$('#warn').textContent=pb;$('#warn').classList.add('
 else if(navigator.bluetooth.getAvailability){navigator.bluetooth.getAvailability().then(ok=>{if(!ok){$('#warn').textContent="Le Bluetooth du téléphone a l'air coupé : active-le pour imprimer.";$('#warn').classList.add('on')}}).catch(()=>{})}
 buildTabs();buildOpts();setConn();render();
 fontsReady().then(()=>{if(S.tab==='name')render()});
-window.__grib={GEN,S,seeds,render,catP,mxwP,crc8,rowBytes,bitsOf,rngFrom,cur};
+window.__grib={GEN,S,seeds,render,catP,mxwP,crc8,rowBytes,bitsOf,rngFrom,cur,sudoku};
 }
 </script>
 </body>
