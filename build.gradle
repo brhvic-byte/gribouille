@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+android {
+    namespace 'fr.gribouille'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'fr.gribouille'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    sourceSets.main {
+        manifest.srcFile 'AndroidManifest.xml'
+        java.srcDirs = ['java']
+        res.srcDirs = ['res']
+        assets.srcDirs = ['assets'] // le workflow y copie ../index.html
+    }
+    // shortcut: clé de debug publique dans le dépôt pour que chaque nouvelle APK s'installe par-dessus l'ancienne ; une clé secrète si un jour Play Store
+    signingConfigs.debug.storeFile file('debug.keystore')
+}

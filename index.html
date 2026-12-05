@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f4fc9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Gribouille</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f4fc9'/%3E%3Cpath d='M18 10h28v44l-4.7-4-4.6 4-4.7-4-4.6 4-4.7-4-4.7 4z' fill='%23fff'/%3E%3Cpath d='M24 22c4-4 8 4 12 0s6-2 6-2M24 32c4-4 8 4 12 0' stroke='%23ff6b57' stroke-width='3.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joyeux et net, pour les enfants et le parent qui imprime
+   IDEA: le ticket qui sort de la fente d'une petite imprimante thermique
+   PICTURE: une fente sombre et, dessous, le ticket dentelé avec le dessin
+   COLOUR and TYPE: bleu crayon dominant, jaune soleil pour imprimer, corail en accent ; Fredoka arrondie + system-ui
+   LAYOUT: bandeau bleu, onglets, pastilles de réglage, ticket au centre, barre d'action collée en bas */
+:root{color-scheme:light dark;--bg:light-dark(#eef1fb,#0f1320);--card:light-dark(#fff,#1a2033);--ink:light-dark(#151b33,#eef1fb);--mut:light-dark(#566086,#9ea8c8);--line:light-dark(#d8ddef,#2a3250);--blue:#2f4fc9;--sun:#ffc93c;--coral:#ff6b57;--chip:light-dark(#e3e8f8,#242b45);--sel:light-dark(#e6ebff,#22305e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.f{font-family:Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif}
+.wrap{max-width:640px;margin:auto;padding-inline:max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff;padding:18px 0 22px}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top h1{margin:0;font:700 36px/1.05 Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.3px}
+.top p{margin:4px 0 0;font-size:14px;opacity:.88}
+.pr{display:flex;align-items:center;gap:9px;min-height:44px;padding:6px 16px 6px 12px;border:0;border-radius:999px;background:rgba(255,255,255,.17);color:#fff;font-weight:600;font-size:14px;cursor:pointer;max-width:46vw;flex:none}
+.pr i{width:10px;height:10px;border-radius:50%;background:#ffb3a8;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.2)}
+.pr.on i{background:#6ee7a0}
+.pr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.warn{margin-top:14px;padding:12px 16px;border-radius:14px;background:light-dark(#fff1cf,#3a2f12);color:light-dark(#5b4300,#ffe3a0);font-size:14px;display:none}
+.warn.on{display:block}
+</style>
+<header class="top"><div class="wrap">
+  <div><h1>Gribouille</h1><p>Coloriages et labyrinthes pour ta mini imprimante</p></div>
+  <button class="pr" id="pr" type="button"><i></i><span>Imprimante</span></button>
+</div></header>
+<div class="wrap"><div class="warn" id="warn"></div></div>
+
+<style>
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-top:14px;padding-bottom:4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs{gap:6px}
+.tab{flex:1 1 0;min-width:58px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 7px;border-radius:16px;border:2px solid transparent;background:var(--card);cursor:pointer;font:600 12px Fredoka,system-ui,sans-serif;white-space:nowrap}
+.tab svg{width:30px;height:30px;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-selected=true]{border-color:var(--blue);background:var(--sel)}
+.opts{padding-top:10px}
+.row{display:flex;align-items:flex-start;gap:10px;margin:8px 0}
+.row>b{font-size:14px;font-weight:600;color:var(--mut);width:78px;flex:none;padding-top:10px}
+.tab{letter-spacing:-.2px;padding-inline:1px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.seg button{min-height:40px;padding:6px 13px;border-radius:999px;border:0;background:var(--chip);font-weight:600;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.txt{flex:1;min-height:44px;font-size:16px;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+@media(max-width:360px){.row>b{width:64px;font-size:13px}.seg button{padding:6px 10px}}
+</style>
+<nav class="wrap tabs" id="tabs" role="tablist" aria-label="Type de dessin"></nav>
+
+<style>
+.stage{padding-top:14px}
+.more{padding-bottom:170px}
+.slot{height:26px;margin:0 5%;border-radius:14px;background:linear-gradient(#2c3350,#141a2d);box-shadow:inset 0 -4px 0 #0a0d17,0 4px 10px rgba(0,0,0,.2);position:relative;z-index:2}
+.slot::after{content:"";position:absolute;left:9%;right:9%;bottom:7px;height:4px;border-radius:2px;background:#04060c}
+.paper{margin:-11px auto 0;width:min(80%,400px);filter:drop-shadow(0 8px 14px rgba(20,30,70,.24));position:relative;z-index:1;transition:opacity .2s}
+.paper.feed{animation:feed .45s ease-out}
+@keyframes feed{from{transform:translateY(-26px);clip-path:inset(26px 0 0 0)}to{transform:none;clip-path:inset(0 0 0 0)}}
+.ticket{--z:7px;position:relative;background:#fff;padding:16px 0 14px;
+ -webkit-mask:linear-gradient(#000 0 0) 0 var(--z)/100% calc(100% - 2*var(--z)) no-repeat,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/calc(2*var(--z)) var(--z) repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/calc(2*var(--z)) var(--z) repeat-x;
+ mask:linear-gradient(#000 0 0) 0 var(--z)/100% calc(100% - 2*var(--z)) no-repeat,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/calc(2*var(--z)) var(--z) repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/calc(2*var(--z)) var(--z) repeat-x}
+#pv{display:block;width:100%;height:auto}
+.stage.busy .paper{opacity:.5}
+.info{text-align:center;color:var(--mut);font-size:14px;margin:14px 0 0}
+details.box{background:var(--card);border-radius:16px;margin:18px 0 0;padding:2px 16px}
+details.box summary{min-height:50px;display:flex;align-items:center;font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer;list-style:none}
+details.box summary::-webkit-details-marker{display:none}
+details.box summary::after{content:"+";margin-left:auto;font-size:24px;line-height:1;color:var(--mut)}
+details[open].box summary::after{content:"–"}
+.box label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-top:1px solid var(--line);font-size:15px}
+.box select{font-size:16px;min-height:42px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:4px 8px;max-width:60%}
+.box input[type=checkbox]{width:24px;height:24px;accent-color:var(--blue);flex:none}
+.box .acts{border-top:1px solid var(--line);padding:12px 0 14px;display:flex;gap:10px;flex-wrap:wrap}
+.help{font-size:15px}
+.help ol{padding-left:22px;margin:4px 0 12px}.help li{margin:7px 0}
+.help p{margin:0 0 12px}
+</style>
+<main class="wrap stage" id="stage">
+  <div class="slot" aria-hidden="true"></div>
+  <div class="paper" id="paper"><div class="ticket"><canvas id="pv" aria-label="Aperçu du ticket"></canvas></div></div>
+  <p class="info" id="info"></p>
+</main>
+<section class="wrap opts" id="opts"></section>
+<div class="wrap more">
+  <details class="box" id="set"><summary>Réglages de l'imprimante</summary>
+    <label>Noirceur <select id="s-dark"><option value="0">Très clair</option><option value="1">Clair</option><option value="2">Normal</option><option value="3">Foncé</option><option value="4">Très foncé</option></select></label>
+    <label>Modèle <select id="s-proto"><option value="auto">Automatique</option><option value="cat">Cat printer (GB01, GT01, MX05…)</option><option value="mxw01">MXW01</option><option value="phomemo">Phomemo (M02, T02…)</option><option value="escpos">ESC/POS générique</option></select></label>
+    <label>Largeur du papier <select id="s-paper"><option value="384">57–58 mm</option><option value="576">80 mm</option></select></label>
+    <label>Marge à la fin <select id="s-feed"><option value="40">Courte</option><option value="90">Normale</option><option value="160">Longue</option></select></label>
+    <label>Envoi lent (si l'impression se coupe) <input type="checkbox" id="s-slow"></label>
+    <label>Inverser l'ordre des points (si l'image sort brouillée) <input type="checkbox" id="s-flip"></label>
+    <label>Voir tous les appareils Bluetooth <input type="checkbox" id="s-all"></label>
+    <div class="acts"><button class="btn sec" id="share" type="button">Partager l'image</button></div>
+  </details>
+
+  <details class="box help"><summary>Mode d'emploi</summary>
+    <ol>
+      <li>Allume l'imprimante et ferme son appli officielle : une seule appli peut lui parler à la fois.</li>
+      <li>Ouvre Gribouille dans Chrome sur Android, depuis son adresse https. Menu ⋮ puis « Ajouter à l'écran d'accueil » pour l'avoir comme une appli.</li>
+      <li>Touche « Imprimante » en haut et choisis-la dans la liste. Si Chrome demande l'accès aux appareils à proximité ou à la position, accepte.</li>
+      <li>Choisis un dessin, puis « Imprimer ». « Nouveau » en invente un autre.</li>
+    </ol>
+    <p><b>Rien ne sort ?</b> Dans les réglages, choisis ton modèle à la main, puis essaie l'envoi lent. Si l'image sort brouillée, coche « Inverser l'ordre des points ». En dernier recours, « Partager l'image » l'envoie à l'appli officielle.</p>
+    <p><b>Pour colorier :</b> crayons de couleur ou feutres à l'eau. Les feutres à l'alcool noircissent le papier thermique.</p>
+  </details>
+</div>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:2px 0 6px;display:none}
+.prog.on{display:block}
+.prog i{display:block;height:100%;width:0;background:var(--coral);transition:width .2s}
+.msg{font-size:14px;color:var(--mut);min-height:21px;text-align:center;margin:0 0 6px}
+.msg.err{color:var(--coral);font-weight:600}
+.acts2{display:flex;gap:10px}
+.btn{min-height:52px;border-radius:16px;border:0;padding:0 18px;font:700 17px Fredoka,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.btn.sec{background:var(--card);border:2px solid var(--line)}
+.btn.sec[aria-pressed=true]{border-color:var(--coral);color:var(--coral)}
+.btn.go{flex:1;background:var(--sun);color:#1c1a12;box-shadow:0 4px 0 #d69a00}
+.btn.go:active{transform:translateY(2px);box-shadow:0 2px 0 #d69a00}
+.btn.go.stop{background:var(--coral);color:#fff;box-shadow:0 4px 0 #c94a3a}
+.btn:disabled{opacity:.5;cursor:default}
+@media(max-width:440px){#again .lbl{display:none}#again{padding:0 15px}}
+@media(max-width:360px){.btn{padding:0 12px;font-size:16px}}
+</style>
+<div class="bar"><div class="wrap">
+  <div class="prog" id="prog"><i></i></div>
+  <p class="msg" id="msg" role="status"></p>
+  <div class="acts2">
+    <button class="btn sec" id="again" type="button" aria-label="Nouveau dessin"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg><span class="lbl">Nouveau</span></button>
+    <button class="btn sec" id="sol" type="button" aria-pressed="false" hidden>Solution</button>
+    <button class="btn go" id="go" type="button"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v7h-3M7 14h10v7H7z"/></svg><span>Imprimer</span></button>
+  </div>
+</div></div>
+
+<script>
+{
+const TAU=Math.PI*2;
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* Appli Android : la WebView n'a pas le Bluetooth web, on le remplace par le pont natif AndroidBle (MainActivity.java) */
+if(window.AndroidBle&&!navigator.bluetooth){
+ const pend={},chars={};let seq=0,dev=null;
+ const call=(fn,...a)=>new Promise((res,rej)=>{const id=++seq;pend[id]={res,rej};AndroidBle[fn](id,...a)});
+ window.__bleDone=(id,ok,v)=>{const p=pend[id];if(!p)return;delete pend[id];if(ok)return p.res(v);const e=new Error(v);if(v==='cancel')e.name='NotFoundError';p.rej(e)};
+ window.__bleNotify=(u,b)=>{const c=chars[u];if(!c)return;c.value=new DataView(Uint8Array.from(atob(b),ch=>ch.charCodeAt(0)).buffer);c.dispatchEvent(new Event('characteristicvaluechanged'))};
+ window.__bleDisc=()=>{if(dev&&dev.gatt.connected){dev.gatt.connected=false;dev.dispatchEvent(new Event('gattserverdisconnected'))}};
+ const b64=u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+ const mkChar=(s,c)=>{const o=chars[c.uuid]||Object.assign(new EventTarget(),{uuid:c.uuid,properties:c.props});chars[c.uuid]=o;
+  o.writeValueWithoutResponse=d=>call('write',s,c.uuid,b64(d),true);o.writeValueWithResponse=o.writeValue=d=>call('write',s,c.uuid,b64(d),false);
+  o.startNotifications=()=>call('listen',s,c.uuid).then(()=>o);return o};
+ Object.defineProperty(navigator,'bluetooth',{value:{getAvailability:async()=>AndroidBle.available(),
+  async requestDevice(){const d=JSON.parse(await call('pick'));dev=new EventTarget();dev.name=d.name;
+   dev.gatt={connected:false,async connect(){const svcs=JSON.parse(await call('connect',d.address));this.connected=true;
+    const list=svcs.map(s=>({uuid:s.uuid,getCharacteristics:async()=>s.chars.map(c=>mkChar(s.uuid,c)),async getCharacteristic(u){const c=s.chars.find(c=>c.uuid===u);if(!c)throw new Error('absent');return mkChar(s.uuid,c)}}));
+    return{getPrimaryServices:async()=>list}},disconnect(){AndroidBle.disconnect()}};
+   return dev}}});
+}
+
+/* ---------------- état ---------------- */
+const DEF={tab:'maze',o:{maze:{shape:'rect',level:1,format:'carre'},mandala:{detail:1,format:'carre'},vitrail:{shape:'coeur',detail:1,format:'carre'},scene:{theme:'jardin',format:'carre'},name:{text:'',motif:'pois',dir:'long'}},thick:false,dark:3,proto:'auto',paper:384,feed:90,slow:false,flip:false,all:false};
+let S=null;try{S=JSON.parse(localStorage.getItem('gribouille')||'null')}catch(e){}
+S=Object.assign(structuredClone(DEF),S||{});
+S.o=Object.assign(structuredClone(DEF.o),S.o||{});for(const k in DEF.o)S.o[k]=Object.assign({},DEF.o[k],S.o[k]||{});
+const save=()=>{try{localStorage.setItem('gribouille',JSON.stringify(S))}catch(e){}};
+const newSeed=()=>(Math.random()*4294967296)>>>0;
+const seeds={};for(const k in DEF.o)seeds[k]=newSeed();
+const FR={carre:1,portrait:1.5,ruban:3};
+const LW=()=>S.thick?5:3;
+
+function rngFrom(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+function mk(w,h){const c=document.createElement('canvas');c.width=Math.max(8,Math.round(w));c.height=Math.max(8,Math.round(h));const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.lineCap='round';x.lineJoin='round';x.strokeStyle='#000';return[c,x]}
+
+/* ---------------- petites formes ---------------- */
+function sh(x,f,rule){x.beginPath();f();x.fill(rule||'nonzero');x.stroke()}
+function circ(x,cx,cy,r){x.moveTo(cx+r,cy);x.arc(cx,cy,r,0,TAU)}
+function C(x,cx,cy,r){sh(x,()=>circ(x,cx,cy,r))}
+function E(x,cx,cy,rx,ry,rot){sh(x,()=>x.ellipse(cx,cy,rx,ry,rot||0,0,TAU))}
+function poly(x,p){x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.closePath()}
+function P(x,p){sh(x,()=>poly(x,p))}
+function L(x,...p){x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.stroke()}
+function dot(x,cx,cy,r){x.save();x.fillStyle='#000';x.beginPath();x.arc(cx,cy,r,0,TAU);x.fill();x.restore()}
+function blob(x,cs){x.save();x.lineWidth*=2;x.beginPath();for(const[a,b,r]of cs)circ(x,a,b,r);x.stroke();x.fill();x.restore()}
+function clipTo(x,path,draw){x.save();x.beginPath();path();x.clip();draw();x.restore();x.beginPath();path();x.stroke()}
+function starPts(cx,cy,R,ri,n){const p=[];for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,r=i%2?ri:R;p.push(cx+r*Math.cos(a),cy+r*Math.sin(a))}return p}
+function heartPath(x,cx,cy,s){for(let i=0;i<=64;i++){const t=i/64*TAU,hx=16*Math.sin(t)**3,hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t),px=cx+hx*s/34,py=cy-(hy+2.5)*s/34;i?x.lineTo(px,py):x.moveTo(px,py)}x.closePath()}
+function crescent(x,x1,y1,r1,x2,y2,r2){const dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),a=(r1*r1-r2*r2+d*d)/(2*d),h=Math.sqrt(Math.max(0,r1*r1-a*a)),mx=x1+a*dx/d,my=y1+a*dy/d;
+ const p1=[mx+h*dy/d,my-h*dx/d],p2=[mx-h*dy/d,my+h*dx/d];
+ const t1=Math.atan2(p1[1]-y1,p1[0]-x1),t2=Math.atan2(p2[1]-y1,p2[0]-x1),u1=Math.atan2(p1[1]-y2,p1[0]-x2),u2=Math.atan2(p2[1]-y2,p2[0]-x2);
+ const nm=v=>((v%TAU)+TAU)%TAU,phi=Math.atan2(dy,dx),psi=phi+Math.PI;
+ x.moveTo(p1[0],p1[1]);x.arc(x1,y1,r1,t1,t2,nm(phi-t1)<nm(t2-t1));
+ x.arc(x2,y2,r2,u2,u1,!(nm(psi-u2)<nm(u1-u2)));x.closePath()}
+function shapePath(x,k,cx,cy,s){
+ if(k==='coeur')heartPath(x,cx,cy,s*1.02);
+ else if(k==='etoile'){const R=s*.54;poly(x,starPts(cx,cy+R*.1,R,R*.43,5))}
+ else circ(x,cx,cy,s*.46)}
+
+/* Dessins : chaque objet est dessiné dans une boîte de 100 × 100 */
+const OBJ={
+ sun(x){for(let k=0;k<12;k++){const a=k*TAU/12,q=(r,t)=>[50+r*Math.cos(t),50+r*Math.sin(t)];P(x,[...q(35,a-.17),...q(49,a),...q(35,a+.17)])}C(x,50,50,31);dot(x,41,45,2.6);dot(x,59,45,2.6);x.beginPath();x.arc(50,52,11,.2*Math.PI,.8*Math.PI);x.stroke()},
+ cloud(x){blob(x,[[28,62,16],[46,50,22],[66,54,18],[79,65,12],[52,68,14],[34,70,11]])},
+ tree(x){P(x,[43,100,45,62,55,62,57,100]);L(x,50,88,50,78,45,72);blob(x,[[50,30,20],[31,42,17],[69,42,17],[50,50,19],[36,24,13],[64,24,13]]);for(const[a,b]of[[38,40],[60,32],[53,52],[68,47],[44,24]])C(x,a,b,3.8)},
+ house(x){P(x,[64,10,74,10,74,34,64,34]);P(x,[14,46,86,46,86,98,14,98]);P(x,[6,48,50,10,94,48]);C(x,50,33,6);sh(x,()=>{x.moveTo(42,98);x.lineTo(42,74);x.arc(50,74,8,Math.PI,0);x.lineTo(58,98);x.closePath()});dot(x,54,86,1.8);for(const w of[20,64]){P(x,[w,58,w+16,58,w+16,74,w,74]);L(x,w+8,58,w+8,74);L(x,w,66,w+16,66)}},
+ flower(x,r){const n=5+Math.floor(r()*4);x.beginPath();x.moveTo(50,100);x.quadraticCurveTo(45,76,50,46);x.stroke();
+  sh(x,()=>{x.moveTo(48,86);x.quadraticCurveTo(34,86,25,72);x.quadraticCurveTo(42,69,48,86)});
+  sh(x,()=>{x.moveTo(49,76);x.quadraticCurveTo(62,74,73,61);x.quadraticCurveTo(56,59,49,76)});
+  for(let k=0;k<n;k++){const a=k*TAU/n-Math.PI/2;E(x,50+15*Math.cos(a),32+15*Math.sin(a),8.5,14,a-Math.PI/2)}C(x,50,32,9)},
+ butterfly(x){E(x,37,68,13,16,.5);E(x,63,68,13,16,-.5);E(x,32,38,19,23,-.55);E(x,68,38,19,23,.55);C(x,31,36,6);C(x,69,36,6);C(x,37,70,4.5);C(x,63,70,4.5);E(x,50,54,5,24);C(x,50,27,6);
+  x.beginPath();x.moveTo(47,22);x.quadraticCurveTo(42,12,36,8);x.moveTo(53,22);x.quadraticCurveTo(58,12,64,8);x.stroke();C(x,36,8,2.6);C(x,64,8,2.6)},
+ fish(x){P(x,[70,50,95,30,88,50,95,70]);sh(x,()=>{x.moveTo(34,34);x.quadraticCurveTo(46,10,62,34)});sh(x,()=>{x.moveTo(40,66);x.quadraticCurveTo(48,82,56,66)});
+  const body=()=>x.ellipse(46,50,32,20,0,0,TAU);sh(x,body);
+  clipTo(x,body,()=>{x.beginPath();for(const s of[52,64]){x.moveTo(s,26);x.quadraticCurveTo(s+7,50,s,74)}x.stroke()});
+  x.beginPath();x.arc(22,50,14,-.42*Math.PI,.42*Math.PI);x.stroke();C(x,25,44,5.5);dot(x,24,44,2.4);x.beginPath();x.arc(19,55,3.5,-.1*Math.PI,.65*Math.PI);x.stroke()},
+ snail(x){sh(x,()=>{x.moveTo(90,92);x.lineTo(24,92);x.quadraticCurveTo(8,92,10,76);x.quadraticCurveTo(11,58,22,57);x.quadraticCurveTo(32,57,32,70);x.lineTo(33,80);x.lineTo(84,82);x.quadraticCurveTo(97,86,90,92);x.closePath()});
+  x.beginPath();x.moveTo(17,60);x.lineTo(12,42);x.moveTo(25,59);x.lineTo(29,42);x.stroke();C(x,12,41,3);C(x,29,41,3);dot(x,20,68,2);
+  C(x,60,56,27);x.beginPath();for(let i=0;i<=100;i++){const t=i/100,a=t*5*Math.PI,rr=27*t;i?x.lineTo(60+rr*Math.cos(a),56+rr*Math.sin(a)):x.moveTo(60,56)}x.stroke()},
+ ladybug(x){x.beginPath();for(const s of[-1,1])for(const y of[46,60,74]){x.moveTo(50+s*20,y);x.lineTo(50+s*42,y+(y-60)*.5+6)}x.stroke();
+  x.beginPath();x.moveTo(45,16);x.quadraticCurveTo(40,6,34,6);x.moveTo(55,16);x.quadraticCurveTo(60,6,66,6);x.stroke();
+  C(x,50,24,12);C(x,50,60,32);L(x,50,28,50,92);for(const[a,b,r]of[[36,46,6],[64,46,6],[33,66,5.5],[67,66,5.5],[41,81,5],[59,81,5]])C(x,a,b,r)},
+ mushroom(x){sh(x,()=>{x.moveTo(38,52);x.quadraticCurveTo(34,90,40,96);x.lineTo(60,96);x.quadraticCurveTo(66,90,62,52);x.closePath()});
+  const cap=()=>{x.moveTo(6,58);x.bezierCurveTo(6,8,94,8,94,58);x.quadraticCurveTo(50,68,6,58);x.closePath()};
+  sh(x,cap);clipTo(x,cap,()=>{x.beginPath();for(const[a,b,r]of[[28,40,8],[52,26,9],[74,42,7],[50,50,5]])circ(x,a,b,r);x.fill();x.stroke()})},
+ rocket(x){sh(x,()=>{x.moveTo(41,84);x.quadraticCurveTo(50,104,59,84);x.closePath()});P(x,[34,58,16,84,36,80]);P(x,[66,58,84,84,64,80]);
+  const body=()=>{x.moveTo(50,4);x.bezierCurveTo(72,20,70,62,64,86);x.lineTo(36,86);x.bezierCurveTo(30,62,28,20,50,4);x.closePath()};
+  sh(x,body);clipTo(x,body,()=>{x.beginPath();x.moveTo(0,24);x.quadraticCurveTo(50,30,100,24);x.moveTo(0,70);x.quadraticCurveTo(50,76,100,70);x.stroke()});C(x,50,44,10);C(x,50,44,5.5)},
+ planet(x){const band=front=>{x.save();x.translate(50,50);x.rotate(-.35);if(front){x.beginPath();x.rect(-60,0,120,60);x.clip()}x.beginPath();x.ellipse(0,0,47,13,0,0,TAU);x.moveTo(36,0);x.ellipse(0,0,36,8,0,0,TAU);x.fill('evenodd');x.stroke();x.restore()};
+  band(false);const ball=()=>circ(x,50,50,27);sh(x,ball);clipTo(x,ball,()=>{x.beginPath();x.moveTo(18,40);x.quadraticCurveTo(50,33,82,42);x.moveTo(20,60);x.quadraticCurveTo(50,53,82,62);x.stroke()});band(true)},
+ star(x){P(x,starPts(50,54,47,20,5))},
+ sparkle(x){P(x,starPts(50,50,47,13,4))},
+ heart(x){sh(x,()=>heartPath(x,50,50,96))},
+ dotc(x){C(x,50,50,40);C(x,50,50,18)},
+ moon(x){sh(x,()=>crescent(x,50,50,40,68,38,34));C(x,28,52,5);C(x,40,76,4)},
+ car(x){sh(x,()=>{x.moveTo(6,72);x.lineTo(6,54);x.quadraticCurveTo(6,46,16,46);x.lineTo(26,46);x.lineTo(38,28);x.quadraticCurveTo(41,25,47,25);x.lineTo(68,25);x.quadraticCurveTo(73,25,76,29);x.lineTo(88,46);x.quadraticCurveTo(96,47,96,56);x.lineTo(96,72);x.closePath()});
+  P(x,[41,30,32,46,54,46,54,30]);P(x,[58,30,58,46,82,46,73,30]);L(x,56,48,56,70);C(x,91,56,3);for(const w of[27,75]){C(x,w,74,12);C(x,w,74,5)}},
+ boat(x){L(x,50,66,50,8);P(x,[53,12,53,62,88,62]);P(x,[47,18,47,62,18,62]);P(x,[50,8,64,12,50,16]);P(x,[4,64,96,64,82,88,18,88]);for(const p of[32,50,68])C(x,p,76,4)},
+ balloon(x){x.beginPath();x.moveTo(50,78);x.quadraticCurveTo(42,90,52,100);x.stroke();P(x,[45,81,55,81,50,71]);E(x,50,40,27,33);x.beginPath();x.arc(50,40,20,-2.6,-1.9);x.stroke()},
+ seaweed(x){sh(x,()=>{x.moveTo(42,100);x.bezierCurveTo(30,80,54,64,40,44);x.bezierCurveTo(30,30,48,18,44,4);x.bezierCurveTo(58,18,42,32,53,44);x.bezierCurveTo(66,62,42,80,58,100);x.closePath()});L(x,50,96,47,60,46,30)},
+ bubble(x){C(x,50,50,42);x.beginPath();x.arc(50,50,28,-2.7,-1.8);x.stroke()},
+ starfish(x){sh(x,()=>{for(let i=0;i<5;i++){const a=-Math.PI/2+i*TAU/5,b=a+Math.PI/5,n=a+TAU/5;if(!i)x.moveTo(50+46*Math.cos(a),54+46*Math.sin(a));x.quadraticCurveTo(50+6*Math.cos(b),54+6*Math.sin(b),50+46*Math.cos(n),54+46*Math.sin(n))}x.closePath()});
+  for(let i=0;i<5;i++){const a=-Math.PI/2+i*TAU/5;C(x,50+24*Math.cos(a),54+24*Math.sin(a),3.2)}C(x,50,54,5)},
+ shell(x){const fan=()=>{x.moveTo(50,86);x.lineTo(10,50);x.quadraticCurveTo(14,10,50,10);x.quadraticCurveTo(86,10,90,50);x.closePath()};
+  sh(x,fan);clipTo(x,fan,()=>{x.beginPath();for(let i=1;i<6;i++){const a=Math.PI+i*Math.PI/6;x.moveTo(50,86);x.lineTo(50+90*Math.cos(a),86+90*Math.sin(a))}x.stroke()});P(x,[40,84,60,84,56,96,44,96])},
+ cat(x){P(x,[18,46,24,8,46,30]);P(x,[82,46,76,8,54,30]);P(x,[23,38,26,17,39,30]);P(x,[77,38,74,17,61,30]);E(x,50,58,36,32);E(x,36,52,7,9);E(x,64,52,7,9);dot(x,37,53,3.4);dot(x,65,53,3.4);P(x,[45,64,55,64,50,70]);
+  x.beginPath();x.moveTo(50,70);x.quadraticCurveTo(46,78,40,74);x.moveTo(50,70);x.quadraticCurveTo(54,78,60,74);x.moveTo(30,66);x.lineTo(4,62);x.moveTo(30,70);x.lineTo(6,74);x.moveTo(70,66);x.lineTo(96,62);x.moveTo(70,70);x.lineTo(94,74);x.stroke()},
+ ufo(x){L(x,50,34,50,22);C(x,50,20,3);sh(x,()=>{x.moveTo(30,52);x.arc(50,52,20,Math.PI,0);x.closePath()});E(x,50,58,46,13);for(const p of[22,36,50,64,78])C(x,p,60,3.2)}
+};
+
+/* ---------------- labyrinthes ---------------- */
+function bfs(N,nb,s,t){const prev=new Int32Array(N).fill(-1);prev[s]=s;const q=[s];for(let h=0;h<q.length;h++){const u=q[h];if(u===t)break;for(const v of nb(u))if(prev[v]<0){prev[v]=u;q.push(v)}}const p=[];if(prev[t]<0)return p;for(let u=t;u!==s;u=prev[u])p.push(u);p.push(s);return p.reverse()}
+function dotAt(x,cx,cy,r){dot(x,cx,cy,r)}
+function starAt(x,cx,cy,R){x.save();x.fillStyle='#fff';x.beginPath();poly(x,starPts(cx,cy+R*.08,R,R*.45,5));x.fill();x.stroke();x.restore()}
+function genMaze(W,H,o,r){const lw=LW(),cell=[46,32,23,16][o.level]||32;return o.shape==='round'?mazeRound(W,H,cell*.8,r,lw):mazeRect(W,H,cell,r,lw)}
+function mazeRect(W,H,cell,r,lw){
+ const m=lw*2+10,cols=Math.max(4,Math.floor((W-2*m)/cell)),rows=Math.max(4,Math.floor((H-2*m)/cell));
+ const cs=Math.min((W-2*m)/cols,(H-2*m)/rows),ox=(W-cols*cs)/2,oy=(H-rows*cs)/2,N=cols*rows;
+ const right=new Uint8Array(N).fill(1),down=new Uint8Array(N).fill(1),seen=new Uint8Array(N),st=[0];seen[0]=1;
+ while(st.length){const u=st[st.length-1],c=u%cols,w=(u/cols)|0,nb=[];
+  if(c>0&&!seen[u-1])nb.push(u-1);if(c<cols-1&&!seen[u+1])nb.push(u+1);if(w>0&&!seen[u-cols])nb.push(u-cols);if(w<rows-1&&!seen[u+cols])nb.push(u+cols);
+  if(!nb.length){st.pop();continue}
+  const v=nb[Math.floor(r()*nb.length)];
+  if(v===u+1)right[u]=0;else if(v===u-1)right[v]=0;else if(v===u+cols)down[u]=0;else down[v]=0;
+  seen[v]=1;st.push(v)}
+ const nbr=u=>{const c=u%cols,w=(u/cols)|0,a=[];if(c<cols-1&&!right[u])a.push(u+1);if(c>0&&!right[u-1])a.push(u-1);if(w<rows-1&&!down[u])a.push(u+cols);if(w>0&&!down[u-cols])a.push(u-cols);return a};
+ const path=bfs(N,nbr,0,N-1),ctr=u=>[ox+(u%cols+.5)*cs,oy+(((u/cols)|0)+.5)*cs];
+ const draw=sol=>{const[c,x]=mk(W,H);x.lineWidth=lw;x.beginPath();
+  x.moveTo(ox+cs,oy);x.lineTo(ox+cols*cs,oy);x.moveTo(ox,oy);x.lineTo(ox,oy+rows*cs);
+  for(let u=0;u<N;u++){const X=ox+(u%cols)*cs,Y=oy+((u/cols)|0)*cs;
+   if(right[u]){x.moveTo(X+cs,Y);x.lineTo(X+cs,Y+cs)}
+   if(down[u]&&u!==N-1){x.moveTo(X,Y+cs);x.lineTo(X+cs,Y+cs)}}
+  x.stroke();const[sx,sy]=ctr(0),[ex,ey]=ctr(N-1);
+  if(sol){x.save();x.lineWidth=Math.max(2,lw-1);x.setLineDash([lw*1.4,lw*2.4]);x.beginPath();x.moveTo(sx,oy-m*.5);for(const u of path){const[a,b]=ctr(u);x.lineTo(a,b)}x.lineTo(ex,oy+rows*cs+m*.5);x.stroke();x.restore()}
+  dotAt(x,sx,sy,cs*.22);starAt(x,ex,ey,cs*.36);return c};
+ return{canvas:draw(false),solution:draw(true)}}
+function mazeRound(W,H,cell,r,lw){
+ const cx=W/2,cy=H/2,m=lw*2+10,Rmax=Math.min(W,H)/2-m-cell*.75;
+ const rings=Math.max(3,Math.floor(Rmax/cell)),rw=Rmax/rings,cnt=[1];
+ for(let i=1;i<rings;i++){const p=cnt[i-1];cnt.push(p*Math.max(1,Math.round(TAU*i/p)))}
+ const off=[0];for(let i=0;i<rings;i++)off.push(off[i]+cnt[i]);const N=off[rings];
+ const ring=new Int32Array(N),idx=new Int32Array(N);for(let i=0;i<rings;i++)for(let j=0;j<cnt[i];j++){ring[off[i]+j]=i;idx[off[i]+j]=j}
+ const id=(i,j)=>off[i]+((j%cnt[i])+cnt[i])%cnt[i];
+ const adj=u=>{const i=ring[u],j=idx[u],a=[];
+  if(i>0){if(cnt[i]>1){a.push(id(i,j+1));a.push(id(i,j-1))}a.push(id(i-1,Math.floor(j*cnt[i-1]/cnt[i])))}
+  if(i<rings-1){const k=cnt[i+1]/cnt[i];for(let t=0;t<k;t++)a.push(id(i+1,j*k+t))}return a};
+ const links=new Set(),key=(a,b)=>a<b?a*N+b:b*N+a,seen=new Uint8Array(N),st=[0];seen[0]=1;
+ while(st.length){const u=st[st.length-1],nb=adj(u).filter(v=>!seen[v]);if(!nb.length){st.pop();continue}const v=nb[Math.floor(r()*nb.length)];links.add(key(u,v));seen[v]=1;st.push(v)}
+ const linked=(a,b)=>links.has(key(a,b)),exit=id(rings-1,Math.floor(r()*cnt[rings-1]));
+ const path=bfs(N,u=>adj(u).filter(v=>linked(u,v)),0,exit);
+ const ang=(i,j)=>TAU*j/cnt[i]-Math.PI/2,mid=u=>ring[u]?[(ring[u]+.5)*rw,ang(ring[u],idx[u]+.5)]:[0,0];
+ const XY=(d,a)=>[cx+d*Math.cos(a),cy+d*Math.sin(a)];
+ const draw=sol=>{const[c,x]=mk(W,H);x.lineWidth=lw;x.beginPath();
+  for(let u=1;u<N;u++){const i=ring[u],j=idx[u],a0=ang(i,j),a1=ang(i,j+1),ri=i*rw,ro=(i+1)*rw;
+   if(!linked(u,id(i-1,Math.floor(j*cnt[i-1]/cnt[i])))){x.moveTo(...XY(ri,a0));x.arc(cx,cy,ri,a0,a1)}
+   if(cnt[i]>1&&!linked(u,id(i,j+1))){x.moveTo(...XY(ri,a1));x.lineTo(...XY(ro,a1))}
+   if(i===rings-1&&u!==exit){x.moveTo(...XY(ro,a0));x.arc(cx,cy,ro,a0,a1)}}
+  x.stroke();const ea=mid(exit)[1];
+  if(sol){x.save();x.lineWidth=Math.max(2,lw-1);x.setLineDash([lw*1.4,lw*2.4]);x.beginPath();let[,pa]=mid(path[0]),pu=path[0];x.moveTo(cx,cy);
+   for(let n=1;n<path.length;n++){const u=path[n],[d,a]=mid(u);
+    if(ring[u]===ring[pu]&&ring[u]>0){let dd=a-pa;while(dd>Math.PI)dd-=TAU;while(dd<-Math.PI)dd+=TAU;x.arc(cx,cy,d,pa,pa+dd,dd<0)}else x.lineTo(...XY(d,a));
+    pa=a;pu=u}
+   x.lineTo(...XY(Rmax+cell*.2,ea));x.stroke();x.restore()}
+  dotAt(x,cx,cy,rw*.3);const[sx,sy]=XY(Rmax+cell*.42,ea);starAt(x,sx,sy,Math.max(cell*.36,9));return c};
+ return{canvas:draw(false),solution:draw(true)}}
+
+/* ---------------- mandalas ---------------- */
+function genMandala(W,H,o,r){const[c,x]=mk(W,H),lw=LW();x.lineWidth=lw;x.fillStyle='#fff';
+ const spots=[];let y=0;while(H-y>=W*.98){spots.push([W/2,y+W/2,W/2]);y+=W}
+ const rem=H-y;if(rem>=W*.3){const k=Math.max(1,Math.floor(W/rem)),d=W/k;for(let i=0;i<k;i++)spots.push([d*(i+.5),y+rem/2,Math.min(d,rem)/2])}
+ if(!spots.length)spots.push([W/2,H/2,Math.min(W,H)/2]);
+ for(const[a,b,R]of spots)mandala(x,a,b,R-lw-6,o.detail,r,lw);
+ return{canvas:c}}
+function mandala(x,cx,cy,R,detail,r,lw){
+ const Pp=(d,a)=>[cx+d*Math.cos(a),cy+d*Math.sin(a)],mv=(d,a)=>x.moveTo(...Pp(d,a)),ln=(d,a)=>x.lineTo(...Pp(d,a));
+ const bz=(r1,a1,r2,a2,r3,a3)=>x.bezierCurveTo(...Pp(r1,a1),...Pp(r2,a2),...Pp(r3,a3)),qd=(r1,a1,r2,a2)=>x.quadraticCurveTo(...Pp(r1,a1),...Pp(r2,a2));
+ const ringP=d=>{x.moveTo(cx+d,cy);x.arc(cx,cy,d,0,TAU)},ci=(d,a,cr)=>{const[px,py]=Pp(d,a);x.moveTo(px+cr,py);x.arc(px,py,cr,0,TAU)};
+ const N=pick(r,[[6,8],[8,10,12],[12,16]][detail]||[8,12]),hT=([30,23,17][detail]||23)*(lw>3?1.3:1)*Math.sqrt(Math.max(1,R/185));
+ const rc=Math.max(R*.1,hT*.8),nL=Math.max(2,Math.floor((R-rc)/hT));
+ const ws=[];for(let i=0;i<nL;i++)ws.push(.7+r()*.6);const tot=ws.reduce((a,b)=>a+b,0);
+ const ed=[rc];for(const w of ws)ed.push(ed[ed.length-1]+w/tot*(R-rc));
+ const styles=['petals','arches','circles','zigzag','leaves','lattice','band','petals','arches'];
+ function motif(st,r0,r1,n,rot){const h=r1-r0,rm=(r0+r1)/2,a=TAU/n;
+  if(st==='zigzag'){x.beginPath();for(let i=0;i<=n;i++){const t=rot+i*a;i?ln(r0,t):mv(r0,t);ln(r1,t+a/2)}x.stroke()}
+  if(st==='band'){x.beginPath();ringP(r0+h*.27);ringP(r1-h*.27);x.stroke()}
+  for(let k=0;k<n;k++){const t=rot+k*a;x.beginPath();
+   switch(st){
+    case'petals':mv(r0,t);bz(r0+h*.3,t-a*.5,r1-h*.1,t-a*.32,r1,t);bz(r1-h*.1,t+a*.32,r0+h*.3,t+a*.5,r0,t);x.fill();x.stroke();
+     if(h>lw*7){x.beginPath();mv(r0+h*.3,t);bz(r0+h*.45,t-a*.22,r1-h*.3,t-a*.14,r1-h*.22,t);bz(r1-h*.3,t+a*.14,r0+h*.45,t+a*.22,r0+h*.3,t);x.stroke()}break;
+    case'arches':mv(r0,t-a/2);bz(r0+h*.75,t-a/2,r1,t-a*.28,r1,t);bz(r1,t+a*.28,r0+h*.75,t+a/2,r0,t+a/2);x.closePath();x.fill();x.stroke();
+     if(h>lw*6){const cr=Math.min(h*.17,rm*Math.sin(a/2)*.32);if(cr>lw*1.2){x.beginPath();ci(r0+h*.42,t,cr);x.stroke()}}break;
+    case'circles':{const cr=Math.min(h*.42,rm*Math.sin(a/2)*.92);ci(rm,t,cr);x.fill();x.stroke();
+     if(cr>lw*3.2){x.beginPath();ci(rm,t,cr*.48);x.stroke()}
+     const sr=Math.min((rm*Math.sin(a/2)-cr)*.7,h*.18);if(sr>lw*1.3){x.beginPath();ci(rm,t+a/2,sr);x.stroke()}break}
+    case'zigzag':{const cr=Math.min(h*.12,rm*Math.sin(a/2)*.22);if(cr>lw*1.2){ci(r0+h*.34,t+a/2,cr);ci(r1-h*.34,t,cr);x.stroke()}break}
+    case'leaves':{mv(r0,t);qd(rm,t-a*.42,r1,t);qd(rm,t+a*.42,r0,t);x.fill();x.stroke();x.beginPath();mv(r0+h*.14,t);ln(r1-h*.14,t);x.stroke();
+     const sr=Math.min(h*.12,rm*Math.sin(a/2)*.26);if(sr>lw*1.3){x.beginPath();ci(r1-h*.24,t+a/2,sr);x.stroke()}break}
+    case'lattice':mv(r0,t);ln(r1,t+a);mv(r0,t);ln(r1,t-a);x.stroke();break;
+    case'band':{const cr=Math.min(h*.19,rm*Math.sin(a/4)*.8);ci(rm,t,cr);ci(rm,t+a/2,cr);x.fill();x.stroke();break}
+   }}}
+ let last='';
+ for(let Li=nL-1;Li>=0;Li--){const r0=ed[Li],r1=ed[Li+1],h=r1-r0,rm=(r0+r1)/2;
+  let n=N;if(TAU*rm/n>h*2.4)n*=2;else if(TAU*rm/n<h*.55&&n>=8)n/=2;
+  const rot=-Math.PI/2+(Li%2?Math.PI/n:0);
+  let st;do{st=pick(r,styles)}while(st===last);if(Li===nL-1&&st==='lattice')st='arches';last=st;
+  const free=(st==='petals'||st==='leaves')&&Li<nL-1&&r()<.5;
+  if(!free){x.beginPath();ringP(r1);x.fill();x.stroke()}
+  motif(st,r0,free?r1+h*.35:r1,n,rot)}
+ x.beginPath();ringP(rc);x.fill();x.stroke();
+ if(rc>lw*5){const n2=pick(r,[5,6,8]);for(let k=0;k<n2;k++){const t=-Math.PI/2+k*TAU/n2,a=TAU/n2;x.beginPath();mv(rc*.3,t);qd(rc*.62,t-a*.55,rc*.86,t);qd(rc*.62,t+a*.55,rc*.3,t);x.fill();x.stroke()}x.beginPath();ringP(rc*.24);x.fill();x.stroke()}}
+
+/* ---------------- vitrail ---------------- */
+function seedGrid(W,H,cs,r){const gx=Math.ceil(W/cs),gy=Math.ceil(H/cs),p=new Float32Array(gx*gy*2);for(let j=0;j<gy;j++)for(let i=0;i<gx;i++){const k=(j*gx+i)*2;p[k]=(i+.12+.76*r())*cs;p[k+1]=(j+.12+.76*r())*cs}return{gx,gy,cs,p}}
+function nearest(s,px,py){const bi=Math.floor(px/s.cs),bj=Math.floor(py/s.cs);let best=0,bd=1e18;for(let j=Math.max(0,bj-2);j<=Math.min(s.gy-1,bj+2);j++)for(let i=Math.max(0,bi-2);i<=Math.min(s.gx-1,bi+2);i++){const k=(j*s.gx+i)*2,dx=s.p[k]-px,dy=s.p[k+1]-py,d=dx*dx+dy*dy;if(d<bd){bd=d;best=j*s.gx+i}}return best}
+function genVitrail(W,H,o,r){const lw=LW(),cell=[66,48,34][o.detail]||48;W=Math.round(W);H=Math.round(H);
+ let inside=null;
+ if(o.shape&&o.shape!=='aucune'){const[,mx]=mk(W,H);mx.fillStyle='#000';const k=Math.max(1,Math.round(H/W)),seg=H/k;
+  for(let i=0;i<k;i++){mx.beginPath();shapePath(mx,o.shape,W/2,seg*(i+.5),Math.min(W,seg)*.8);mx.fill()}
+  const d=mx.getImageData(0,0,W,H).data;inside=new Uint8Array(W*H);for(let i=0;i<W*H;i++)inside[i]=d[i*4]<128?1:0}
+ const A=seedGrid(W,H,cell,r),B=inside?seedGrid(W,H,cell*.6,r):null,lab=new Int32Array(W*H);
+ for(let y=0;y<H;y++)for(let x0=0;x0<W;x0++){const i=y*W+x0;lab[i]=inside&&inside[i]?1e6+nearest(B,x0,y):nearest(A,x0,y)}
+ const ink=new Uint8Array(W*H),rad=Math.max(1,Math.round((lw-1)/2));
+ for(let y=0;y<H-1;y++)for(let x0=0;x0<W-1;x0++){const i=y*W+x0;if(lab[i]!==lab[i+1]||lab[i]!==lab[i+W]){for(let dy=-rad;dy<=rad;dy++)for(let dx=-rad;dx<=rad;dx++){if(dx*dx+dy*dy>rad*rad+1)continue;const xx=x0+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W&&yy<H)ink[yy*W+xx]=1}}}
+ const[c,x]=mk(W,H),img=x.getImageData(0,0,W,H);for(let i=0;i<W*H;i++)if(ink[i]){img.data[i*4]=img.data[i*4+1]=img.data[i*4+2]=0}x.putImageData(img,0,0);
+ x.lineWidth=lw;const m=lw/2+2;x.strokeRect(m,m,W-2*m,H-2*m);return{canvas:c}}
+
+/* ---------------- scènes ---------------- */
+function hills(x,X0,X1,gy,r,amp){x.beginPath();x.moveTo(X0,gy);const n=2+Math.floor(r()*2),seg=(X1-X0)/n;for(let i=0;i<n;i++){const sx=X0+i*seg;x.quadraticCurveTo(sx+seg/2,gy-amp*(.5+r()*.8)*(i%2?-.4:1),sx+seg,gy)}x.stroke()}
+function waves(x,X0,X1,wy,s){const n=Math.max(4,Math.round((X1-X0)/s)),seg=(X1-X0)/n;x.beginPath();x.moveTo(X0,wy);for(let i=0;i<n;i++)x.quadraticCurveTo(X0+(i+.5)*seg,wy-seg*.38,X0+(i+1)*seg,wy);x.stroke()}
+function genScene(W,H,o,r){const[c,x]=mk(W,H),lw=LW();x.lineWidth=lw;x.fillStyle='#fff';
+ const m=lw+6,X0=m,X1=W-m,Y0=m,Y1=H-m,A=H/W;
+ const th=o.theme==='surprise'?pick(r,['jardin','mer','espace','maison']):o.theme;
+ const placed=[];
+ const put=(nm,cx,cy,s,f={})=>{x.save();x.translate(cx,cy);if(f.rot)x.rotate(f.rot);if(f.flip)x.scale(-1,1);x.scale(s/100,s/100);x.translate(-50,-50);x.lineWidth=lw*100/s;x.fillStyle='#fff';x.strokeStyle='#000';OBJ[nm](x,r);x.restore();placed.push([cx,cy,s*.4])};
+ const free=(cx,cy,q,ov)=>placed.every(([a,b,p])=>Math.hypot(a-cx,b-cy)>(q+p)*(1-ov));
+ const many=(nm,n,f)=>{let k=0;for(let t=0;t<n*40&&k<n;t++){const s=W*(f.s[0]+(f.s[1]-f.s[0])*r()),cx=X0+s/2+(X1-X0-s)*r();let cy;
+   if(f.base){cy=f.base[0]+(f.base[1]-f.base[0])*r()-s/2}else{const y0=f.y[0],y1=f.y[1];cy=y1-y0<s?(y0+y1)/2:y0+s/2+(y1-y0-s)*r()}
+   if(cy-s*.45<Y0||cy+s*.5>Y1+1)continue;if(!free(cx,cy,s*.4,f.ov??.12))continue;
+   put(nm,cx,cy,s,{flip:!!f.flip&&r()<.5,rot:f.rot?(r()-.5)*f.rot:0});k++}return k};
+ if(th==='jardin'||th==='maison'){
+  const gy=Y1-Math.min((Y1-Y0)*.3,W*.3);hills(x,X0,X1,gy,r,W*.05);
+  put('sun',r()<.5?X0+W*.17:X1-W*.17,Y0+W*.17,W*.3);
+  many('cloud',Math.round(1+A*.8),{s:[.26,.36],y:[Y0,gy-W*.32],ov:.05});
+  if(th==='jardin'){
+   if(r()<.6)many('tree',1,{s:[.4,.5],base:[gy+W*.02,gy+W*.06]});
+   many('butterfly',Math.round(1+A*.8),{s:[.17,.23],y:[Y0+W*.15,gy-W*.04],rot:.7});
+   many('flower',2+Math.round(A*1.3),{s:[.2,.3],base:[gy+W*.04,Y1-W*.01],ov:.3});
+   many(pick(r,['snail','ladybug','mushroom']),1+Math.round(A*.4),{s:[.17,.23],base:[gy+W*.1,Y1-W*.005],ov:.15,flip:true});
+  }else{
+   many('house',1,{s:[.5,.56],base:[gy+W*.05,gy+W*.08]});
+   many('tree',1,{s:[.38,.46],base:[gy+W*.03,gy+W*.07]});
+   if(A>1.2)many('balloon',1,{s:[.18,.22],y:[Y0+W*.3,gy-W*.35]});
+   many('car',1,{s:[.32,.38],base:[Y1-W*.02,Y1-W*.005],flip:true});
+   many('cat',1,{s:[.18,.22],base:[gy+W*.12,Y1-W*.01]});
+   many('flower',1+Math.round(A),{s:[.18,.24],base:[gy+W*.06,Y1-W*.01],ov:.3});
+  }
+ }else if(th==='mer'){
+  const wy=Y0+Math.min((Y1-Y0)*.26,W*.3),sy=Y1-W*.12;
+  put('sun',X1-W*.13,Y0+W*.12,W*.19);
+  const bs=W*.34;put('boat',X0+bs*.55+r()*Math.max(0,X1-X0-bs*1.4-W*.22),wy-bs*.28,bs);
+  waves(x,X0,X1,wy,W*.09);
+  x.beginPath();x.moveTo(X0,sy);x.bezierCurveTo(X0+(X1-X0)*.3,sy-W*.04,X0+(X1-X0)*.6,sy+W*.04,X1,sy-W*.01);x.stroke();
+  many('seaweed',2+Math.round(A*.6),{s:[.28,.4],base:[sy+W*.03,Y1-W*.01],ov:.35});
+  many('fish',2+Math.round(A*1.4),{s:[.24,.36],y:[wy+W*.04,sy],flip:true,ov:-.15});
+  many(pick(r,['starfish','shell']),1,{s:[.14,.18],base:[sy+W*.08,Y1-W*.005]});
+  many('bubble',3+Math.round(A*2),{s:[.04,.07],y:[wy+W*.03,sy-W*.02],ov:0});
+ }else{
+  many('planet',1,{s:[.42,.5],y:[Y0,Y1]});
+  many('rocket',1,{s:[.44,.54],y:[Y0,Y1],rot:.9});
+  many('moon',1,{s:[.26,.32],y:[Y0,Y1]});
+  if(A>1.2||r()<.5)many('ufo',1,{s:[.3,.36],y:[Y0,Y1]});
+  many('star',Math.round(7*A),{s:[.06,.13],y:[Y0,Y1],ov:0});
+ }
+ x.lineWidth=lw;x.beginPath();x.roundRect(X0,Y0,X1-X0,Y1-Y0,12);x.stroke();
+ return{canvas:c}}
+
+/* ---------------- prénom ---------------- */
+let fontP=null;
+const fontsReady=()=>fontP||(fontP=Promise.race([document.fonts?document.fonts.load('700 100px Fredoka','AbcÉéèàç'):Promise.resolve(),sleep(2500)]).catch(()=>{}));
+function pattern(x,m,W,H,fs,lw){x.strokeStyle='#000';x.lineWidth=lw;
+ if(fs*.12<lw*4)return;
+ if(m==='rayures'){const sp=Math.max(fs*.075,lw*4);x.beginPath();for(let d=-H;d<W+H;d+=sp){x.moveTo(d,0);x.lineTo(d+H,H)}x.stroke()}
+ else if(m==='pois'){const sp=Math.max(fs*.12,lw*6),rr=Math.max(fs*.03,lw*1.5);x.beginPath();for(let j=0,y=0;y<H+sp;j++,y+=sp*.87)for(let X=(j%2)*sp/2;X<W+sp;X+=sp)circ(x,X,y,rr);x.stroke()}
+ else if(m==='coeurs'){const sp=Math.max(fs*.14,lw*7),s=Math.max(fs*.075,lw*4);for(let j=0,y=0;y<H+sp;j++,y+=sp*.87)for(let X=(j%2)*sp/2;X<W+sp;X+=sp){x.beginPath();heartPath(x,X,y,s);x.stroke()}}}
+async function genName(W,_H,o,r){await fontsReady();const lw=LW(),txt=(o.text||'').trim().slice(0,16)||'Gribouille';
+ const F=s=>`700 ${s}px Fredoka, "Arial Rounded MT Bold", "Arial Black", sans-serif`;
+ const setF=(x,s)=>{x.font=F(s);try{x.letterSpacing=(s*.04)+'px'}catch(e){}};
+ const meas=t=>{const[,mx]=mk(8,8);setF(mx,100);const m=mx.measureText(t);return{a:m.actualBoundingBoxAscent,d:m.actualBoundingBoxDescent,l:m.actualBoundingBoxLeft,rr:m.actualBoundingBoxRight}};
+ const pad=Math.max(18,lw*5);let H,drawT,fs;
+ if(o.dir!=='travers'){const m=meas(txt);fs=100*(W-2*pad)/(m.a+m.d);const k=fs/100,len=(m.l+m.rr)*k;H=Math.ceil(len+2*pad+W*.3);
+  const ox=pad+m.d*k,oy=(H-len)/2+m.l*k;
+  drawT=(x,mode)=>{x.save();x.translate(ox,oy);x.rotate(Math.PI/2);setF(x,fs);x[mode](txt,0,0);x.restore()};
+ }else{const lines=txt.split(/\s+/).filter(Boolean),ms=lines.map(meas);
+  fs=Math.min(...ms.map(m=>100*(W-2*pad)/(m.l+m.rr)),W*.55);const k=fs/100,lh=fs*1.08;
+  const asc=Math.max(...ms.map(m=>m.a))*k,dsc=Math.max(...ms.map(m=>m.d))*k,tall=asc+dsc+(lines.length-1)*lh;
+  H=Math.ceil(pad*2+tall+W*.26);const top=(H-tall)/2+asc;
+  drawT=(x,mode)=>{x.save();setF(x,fs);lines.forEach((t,i)=>{const m=ms[i],w=(m.l+m.rr)*k;x[mode](t,(W-w)/2+m.l*k,top+i*lh)});x.restore()}}
+ const[c,x]=mk(W,H);x.lineWidth=lw*2;x.strokeStyle='#000';drawT(x,'strokeText');
+ const[pc,px]=mk(W,H);pattern(px,o.motif,W,H,fs,lw);px.globalCompositeOperation='destination-in';px.fillStyle='#000';drawT(px,'fillText');px.globalCompositeOperation='source-over';x.drawImage(pc,0,0);
+ const[,oc]=mk(W,H);oc.lineWidth=W*.06+lw*2;oc.strokeStyle='#000';oc.fillStyle='#000';drawT(oc,'strokeText');drawT(oc,'fillText');
+ const occ=oc.getImageData(0,0,W,H).data,busy=(a,b)=>{const X=Math.round(a),Y=Math.round(b);return X<0||Y<0||X>=W||Y>=H||occ[(Y*W+X)*4]<128};
+ const deco=[],kinds=['star','heart','sparkle','dotc','star'];
+ for(let t=0;t<500&&deco.length<40;t++){const s=W*(.07+r()*.11),cx=pad+s/2+r()*(W-2*pad-s),cy=pad+s/2+r()*(H-2*pad-s);
+  let ok=!busy(cx,cy);for(let i=0;i<12&&ok;i++){const a=i*TAU/12;if(busy(cx+Math.cos(a)*s*.52,cy+Math.sin(a)*s*.52))ok=false}
+  if(!ok||deco.some(([a,b,q])=>Math.hypot(a-cx,b-cy)<(q+s)*.56))continue;deco.push([cx,cy,s]);
+  x.save();x.translate(cx,cy);x.rotate((r()-.5)*.8);x.scale(s/100,s/100);x.translate(-50,-50);x.lineWidth=lw*100/s;x.fillStyle='#fff';OBJ[pick(r,kinds)](x,r);x.restore()}
+ return{canvas:c}}
+
+const GEN={maze:genMaze,mandala:genMandala,vitrail:genVitrail,scene:genScene,name:genName};
+
+/* ---------------- bitmap ---------------- */
+function bitsOf(c){const w=c.width,h=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,b=new Uint8Array(w*h);for(let i=0,p=0;i<b.length;i++,p+=4)b[i]=d[p]+d[p+1]+d[p+2]<450?1:0;return{w,h,b}}
+function rowBytes(bm,y,lsb){const bw=bm.w>>3,o=new Uint8Array(bw),base=y*bm.w;for(let b=0;b<bw;b++){let v=0;for(let i=0;i<8;i++)if(bm.b[base+b*8+i])v|=lsb?1<<i:0x80>>i;o[b]=v}return o}
+
+/* ---------------- Bluetooth ---------------- */
+const U=n=>typeof n==='number'?'0000'+n.toString(16).padStart(4,'0')+'-0000-1000-8000-00805f9b34fb':n;
+const SVC=[0xae30,0xaf30,0xff00,0x18f0,0xfee7,'49535343-fe7d-4ae5-8fa9-9fafd205e455','e7810a71-73ae-499d-8c15-faa9aef0c3f2'].map(U);
+const PREFIX=['GB','GT','MX','YT','X5','X6','X7','X8','LY','AI0','M0','T02','Q0','Mr.in','PT-','MPT','BlueTooth','Printer','iPrint','Mini'];
+const BT={dev:null,tx:null,rx:null,data:null,kind:null,paused:false,mtu:200,wait:{}};
+const CRC=(()=>{const t=new Uint8Array(256);for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=c&0x80?((c<<1)^7)&255:(c<<1)&255;t[i]=c}return t})();
+const crc8=d=>{let c=0;for(let i=0;i<d.length;i++)c=CRC[(c^d[i])&255];return c};
+const pkt=(m0,m1,cmd,pl)=>{pl=pl instanceof Uint8Array?pl:Uint8Array.from(pl);const o=new Uint8Array(pl.length+8);o.set([m0,m1,cmd,0,pl.length&255,pl.length>>8]);o.set(pl,6);o[6+pl.length]=crc8(pl);o[7+pl.length]=255;return o};
+const catP=(c,p)=>pkt(0x51,0x78,c,p),mxwP=(c,p)=>pkt(0x22,0x21,c,p);
+const LAT_S=[0xaa,0x55,0x17,0x38,0x44,0x5f,0x5f,0x5f,0x44,0x38,0x2c],LAT_E=[0xaa,0x55,0x17,0,0,0,0,0,0,0,0x17];
+const CAT_E=[0x2400,0x4000,0x6000,0x8800,0xC000],MXW_I=[25,40,55,75,95];
+let printing={on:false,cancel:false};
+
+function onDisc(){setConn()}
+function onNote(e){const dv=e.target.value,v=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);
+ if(v[0]===0x51&&v[1]===0x78&&v.length>6){const cmd=v[2],f=v[6];if(cmd===0xae||cmd===0xa3){BT.paused=!!(f&0x10);
+   if(cmd===0xa3&&f&0x0f){if(f&1)say("Plus de papier dans l'imprimante.",1);else if(f&2)say("Le capot de l'imprimante est ouvert.",1);else if(f&4)say("L'imprimante chauffe : laisse-la refroidir un peu.",1);else if(f&8)say('Batterie faible.',1)}}}
+ else if(v[0]===0x22&&v[1]===0x21&&v.length>2){const w=BT.wait[v[2]];if(w){delete BT.wait[v[2]];w(v)}}}
+const waitFor=(cmd,ms)=>new Promise(res=>{const t=setTimeout(()=>{delete BT.wait[cmd];res(null)},ms);BT.wait[cmd]=v=>{clearTimeout(t);res(v)}});
+
+async function connect(){
+ const opts=S.all?{acceptAllDevices:true,optionalServices:SVC}:{filters:[...[0xae30,0xaf30,0xff00,0x18f0].map(s=>({services:[U(s)]})),...PREFIX.map(p=>({namePrefix:p}))],optionalServices:SVC};
+ const dev=await navigator.bluetooth.requestDevice(opts);await attach(dev)}
+async function attach(dev){
+ BT.dev=dev;dev.removeEventListener('gattserverdisconnected',onDisc);dev.addEventListener('gattserverdisconnected',onDisc);
+ say('Connexion à '+(dev.name||"l'imprimante")+'…');
+ let server,err;for(let i=0;i<3;i++){try{server=await dev.gatt.connect();break}catch(e){err=e;await sleep(700)}}if(!server)throw err;
+ const svcs=await server.getPrimaryServices(),by=u=>svcs.find(s=>s.uuid===U(u));
+ const ch=async(s,u)=>{try{return await s.getCharacteristic(U(u))}catch(e){return null}};
+ BT.tx=BT.rx=BT.data=null;let kind=null;const name=dev.name||'';
+ const cat=by(0xae30)||by(0xaf30);
+ if(cat){const b=cat.uuid===U(0xaf30)?0xaf00:0xae00;BT.tx=await ch(cat,b+1);BT.rx=await ch(cat,b+2);BT.data=await ch(cat,b+3);kind=/^MXW/i.test(name)?'mxw01':'cat'}
+ if(!BT.tx){const ff=by(0xff00);if(ff){BT.tx=await ch(ff,0xff02);BT.rx=await ch(ff,0xff03);kind=/^(M0|T0|Q0|Mr\.in|D\d)/i.test(name)?'phomemo':'escpos'}}
+ if(!BT.tx){for(const s of svcs){let cs=[];try{cs=await s.getCharacteristics()}catch(e){}
+   for(const c of cs){if(!BT.tx&&(c.properties.writeWithoutResponse||c.properties.write))BT.tx=c;if(!BT.rx&&c.properties.notify)BT.rx=c}
+   if(BT.tx){kind=SVC.slice(0,2).includes(s.uuid)?(/^MXW/i.test(name)?'mxw01':'cat'):'escpos';break}}}
+ if(!BT.tx)throw new Error("je ne trouve pas de canal d'impression sur cet appareil");
+ BT.kind=kind||'escpos';BT.mtu=200;BT.paused=false;
+ if(BT.rx&&BT.rx.properties.notify){try{await BT.rx.startNotifications();BT.rx.removeEventListener('characteristicvaluechanged',onNote);BT.rx.addEventListener('characteristicvaluechanged',onNote)}catch(e){}}
+ setConn();say('Connectée à '+(name||"l'imprimante")+'.')}
+
+async function wr(c,data){
+ if(!BT.dev||!BT.dev.gatt.connected)throw new Error("l'imprimante s'est déconnectée");
+ try{if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(data);else if(c.writeValueWithResponse)await c.writeValueWithResponse(data);else await c.writeValue(data)}
+ catch(e){if(data.length>20&&BT.dev.gatt.connected){BT.mtu=Math.max(20,Math.floor(data.length/2));const h=Math.ceil(data.length/2);await wr(c,data.subarray(0,h));await wr(c,data.subarray(h))}else throw e}}
+async function stream(c,packets,{delay=12,pause=false,chunk=200,onp}={}){
+ const total=packets.reduce((a,p)=>a+p.length,0)||1;let sent=0,buf=[],len=0;
+ const cap=()=>Math.max(20,Math.min(chunk,BT.mtu,S.slow?20:999));
+ const flush=async()=>{if(!len)return;const out=new Uint8Array(len);let o=0;for(const p of buf){out.set(p,o);o+=p.length}buf=[];len=0;
+  if(pause){let t=0;while(BT.paused&&t<300){await sleep(30);t++}}
+  await wr(c,out);sent+=out.length;onp&&onp(sent/total);await sleep(S.slow?delay+6:delay);if(printing.cancel)throw new Error('cancel')};
+ for(const p of packets){const k=cap();
+  if(p.length>k){await flush();for(let i=0;i<p.length;i+=k){buf.push(p.subarray(i,i+k));len=buf[0].length;await flush()}continue}
+  if(len+p.length>k)await flush();buf.push(p);len+=p.length}
+ await flush()}
+
+async function printCat(bm,onp){const lsb=!S.flip,e=CAT_E[S.dark]??0x8800,f=+S.feed||90;
+ const P=[catP(0xa3,[0]),Uint8Array.of(0x51,0x78,0xbc,0,1,2,1,0x2d,0xff),catP(0xa4,[50]),catP(0xbd,[32]),catP(0xaf,[e&255,e>>8]),catP(0xbe,[1]),catP(0xa9,[0]),catP(0xa6,LAT_S)];
+ for(let y=0;y<bm.h;y++)P.push(catP(0xa2,rowBytes(bm,y,lsb)));
+ P.push(catP(0xa6,LAT_E),catP(0xbd,[8]),catP(0xa1,[f&255,f>>8]),catP(0xa3,[0]));
+ await stream(BT.tx,P,{delay:12,pause:true,onp})}
+async function printMxw(bm,onp){const lsb=!S.flip,rows=Math.max(bm.h+Math.round((+S.feed||90)/2),90),bw=bm.w>>3;
+ await wr(BT.tx,mxwP(0xa1,[0]));await waitFor(0xa1,1200);
+ await wr(BT.tx,mxwP(0xa2,[MXW_I[S.dark]??75]));
+ const ack=waitFor(0xa9,2500);await wr(BT.tx,mxwP(0xa9,[rows&255,rows>>8,0x30,0]));await ack;
+ const P=[];for(let y=0;y<rows;y++)P.push(y<bm.h?rowBytes(bm,y,lsb):new Uint8Array(bw));
+ await stream(BT.data||BT.tx,P,{delay:15,chunk:bw*4,onp});
+ const done=waitFor(0xaa,15000+rows/15*1000);await wr(BT.tx,mxwP(0xad,[0]));await done}
+async function printEsc(bm,onp,pho){const lsb=!!S.flip,wb=bm.w>>3,P=[Uint8Array.of(0x1b,0x40)];
+ if(pho)P.push(Uint8Array.of(0x1b,0x61,1),Uint8Array.of(0x1f,0x11,2,4));
+ for(let y0=0;y0<bm.h;y0+=255){const n=Math.min(255,bm.h-y0);P.push(Uint8Array.of(0x1d,0x76,0x30,0,wb&255,wb>>8,n&255,n>>8));for(let y=y0;y<y0+n;y++)P.push(rowBytes(bm,y,lsb))}
+ P.push(Uint8Array.of(0x1b,0x64,Math.max(1,Math.round((+S.feed||90)/30))));
+ if(pho)P.push(Uint8Array.of(0x1f,0x11,8),Uint8Array.of(0x1f,0x11,0x0e),Uint8Array.of(0x1f,0x11,7),Uint8Array.of(0x1f,0x11,9));
+ await stream(BT.tx,P,{delay:20,chunk:128,onp})}
+function printBitmap(bm,onp){const k=S.proto==='auto'?BT.kind:S.proto;if(k==='cat')return printCat(bm,onp);if(k==='mxw01')return printMxw(bm,onp);return printEsc(bm,onp,k==='phomemo')}
+
+/* ---------------- interface ---------------- */
+const ICON={
+ maze:'<svg viewBox="0 0 32 32" style="stroke:#2f4fc9"><path d="M4 4h18M27 4v24H10M4 4v24h2M10 4v8h6M16 12v6h-6M22 4v14M16 23h6v-5"/></svg>',
+ mandala:'<svg viewBox="0 0 32 32" style="stroke:#ff6b57"><circle cx="16" cy="16" r="4"/><path d="M16 12c-2.4-3-2.4-6 0-9 2.4 3 2.4 6 0 9zM16 20c-2.4 3-2.4 6 0 9 2.4-3 2.4-6 0-9zM12 16c-3-2.4-6-2.4-9 0 3 2.4 6 2.4 9 0zM20 16c3-2.4 6-2.4 9 0-3 2.4-6 2.4-9 0z"/></svg>',
+ vitrail:'<svg viewBox="0 0 32 32" style="stroke:#d99a00"><rect x="3" y="3" width="26" height="26" rx="4"/><path d="M3 13l9-2 5 6-4 12M12 11l4-8M17 17l12-3M17 17l7 12"/></svg>',
+ scene:'<svg viewBox="0 0 32 32" style="stroke:#2f4fc9"><path d="M4 16c4-7 14-8 19 0-5 8-15 7-19 0z"/><path d="M23 16l6-5v10z"/><circle cx="10" cy="14.5" r="1.4" fill="#2f4fc9"/></svg>',
+ name:'<svg viewBox="0 0 32 32" style="stroke:#ff6b57"><path d="M4 27 11 6h4l7 21M7.5 19h11"/><path d="M26 5l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z"/></svg>'};
+const TABS=[['maze','Labyrinthe'],['mandala','Mandala'],['vitrail','Vitrail'],['scene','Dessins'],['name','Prénom']];
+const FMT=[['carre','Carré'],['portrait','Long'],['ruban','Très long']];
+const OPT={
+ maze:[['shape','Forme',[['rect','Carré'],['round','Rond']]],['level','Niveau',[[0,'Facile'],[1,'Moyen'],[2,'Difficile'],[3,'Expert']]],['format','Format',FMT]],
+ mandala:[['detail','Détails',[[0,'Simple'],[1,'Moyen'],[2,'Fin']]],['format','Format',FMT]],
+ vitrail:[['shape','Motif',[['aucune','Aucun'],['coeur','Cœur'],['etoile','Étoile'],['rond','Rond']]],['detail','Cases',[[0,'Grosses'],[1,'Moyennes'],[2,'Petites']]],['format','Format',FMT]],
+ scene:[['theme','Thème',[['jardin','Jardin'],['mer','Mer'],['espace','Espace'],['maison','Maison'],['surprise','Surprise']]],['format','Format',FMT]],
+ name:[['text','Texte','text'],['motif','Intérieur',[['uni','Vide'],['pois','Pois'],['rayures','Rayures'],['coeurs','Cœurs']]],['dir','Sens',[['long','En long'],['travers','En travers']]]]};
+const COMMON=[['thick','Traits',[[false,'Fins'],[true,'Épais']]]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function say(t,err){const m=$('#msg');m.textContent=t||'';m.classList.toggle('err',!!err)}
+function prog(p){const b=$('#prog');if(p==null){b.classList.remove('on');b.firstChild.style.width='0';return}b.classList.add('on');b.firstChild.style.width=Math.round(p*100)+'%'}
+function setConn(){const on=!!(BT.dev&&BT.dev.gatt.connected&&BT.tx);const b=$('#pr');b.classList.toggle('on',on);b.querySelector('span').textContent=on?(BT.dev.name||'Connectée'):'Imprimante';b.setAttribute('aria-label',on?'Imprimante connectée : '+(BT.dev.name||'')+'. Toucher pour déconnecter':"Connecter l'imprimante")}
+
+function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" type="button" data-t="${k}" aria-selected="${S.tab===k}">${ICON[k]}${l}</button>`).join('')}
+function buildOpts(){const o=S.o[S.tab],rows=OPT[S.tab].map(([k,l,items])=>{
+  if(items==='text')return`<div class="row"><b>${l}</b><input class="txt" id="txt" maxlength="16" placeholder="Écris un prénom" value="${esc(o.text||'')}" autocomplete="off"></div>`;
+  return`<div class="row"><b>${l}</b><div class="seg" role="group" aria-label="${l}">${items.map(([v,t])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${t}</button>`).join('')}</div></div>`});
+ const com=COMMON.map(([k,l,items])=>`<div class="row"><b>${l}</b><div class="seg" role="group" aria-label="${l}">${items.map(([v,t])=>`<button type="button" data-c="${k}" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${t}</button>`).join('')}</div></div>`);
+ $('#opts').innerHTML=rows.join('')+com.join('');
+ const t=$('#txt');if(t){let tm;t.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{S.o.name.text=t.value;save();render()},350)})}
+ $('#sol').hidden=S.tab!=='maze'}
+
+const cur={job:null,sol:false};let rTok=0;
+async function render(){const tok=++rTok,tab=S.tab,o=S.o[tab],W=+S.paper||384,H=Math.round(W*(FR[o.format]||1));
+ $('#stage').classList.add('busy');await sleep(20);if(tok!==rTok)return;
+ let job;try{job=await GEN[tab](W,H,o,rngFrom(seeds[tab]))}catch(e){console.error(e);say('Le dessin a raté : '+e.message,1);$('#stage').classList.remove('busy');return}
+ if(tok!==rTok)return;cur.job=job;if(!job.solution)cur.sol=false;paint(true);$('#stage').classList.remove('busy')}
+function paint(anim){const src=cur.sol&&cur.job.solution?cur.job.solution:cur.job.canvas,bm=bitsOf(src),pv=$('#pv');pv.width=bm.w;pv.height=bm.h;
+ const x=pv.getContext('2d'),img=x.createImageData(bm.w,bm.h);for(let i=0;i<bm.b.length;i++){const k=i*4;if(bm.b[i]){img.data[k]=28;img.data[k+1]=30;img.data[k+2]=40}else img.data[k]=img.data[k+1]=img.data[k+2]=255;img.data[k+3]=255}x.putImageData(img,0,0);
+ const pp=$('#paper');pp.style.width=`min(80%, 400px, calc(58vh * ${(bm.w/bm.h).toFixed(4)}))`;if(anim){pp.classList.remove('feed');void pp.offsetWidth;pp.classList.add('feed')}
+ const mmW=Math.round((+S.paper||384)/8),mmH=Math.round(bm.h/8);
+ $('#info').textContent=`Ticket de ${mmW} × ${mmH} mm`+(cur.sol?' · solution':'');
+ const s=$('#sol');s.setAttribute('aria-pressed',String(cur.sol))}
+
+function btProblem(){if(window.self!==window.top)return"Ici, c'est un aperçu : le Bluetooth est bloqué dans cette fenêtre intégrée. Pour imprimer, ouvre Gribouille depuis son adresse https dans Chrome sur ton téléphone Android.";
+ if(navigator.bluetooth)return'';
+ if(!window.isSecureContext)return"Le Bluetooth web demande une adresse en https:// (un fichier ouvert directement ne marche pas). Héberge la page en https puis rouvre-la.";
+ return"Ce navigateur ne gère pas le Bluetooth web. Ouvre Gribouille dans Chrome sur Android."}
+
+async function doPrint(){
+ if(printing.on){printing.cancel=true;return}
+ const pb=btProblem();if(pb){say(pb,1);return}
+ try{if(!BT.dev||!BT.tx)await connect();else if(!BT.dev.gatt.connected)await attach(BT.dev)}
+ catch(e){if(e&&e.name==='NotFoundError'){say('');return}say('Connexion impossible : '+(e.message||e),1);return}
+ if(!cur.job)return;
+ const src=cur.sol&&cur.job.solution?cur.job.solution:cur.job.canvas;
+ printing={on:true,cancel:false};const go=$('#go');go.classList.add('stop');go.querySelector('span').textContent='Annuler';$('#again').disabled=true;prog(0);
+ try{say('Impression…');await printBitmap(bitsOf(src),prog);say('Imprimé ! À tes crayons.')}
+ catch(e){say(e.message==='cancel'?'Impression annulée.':"L'impression a échoué : "+(e.message||e),e.message!=='cancel')}
+ finally{printing.on=false;go.classList.remove('stop');go.querySelector('span').textContent='Imprimer';$('#again').disabled=false;prog(null)}}
+
+async function shareImg(){const pv=$('#pv');pv.toBlob(async b=>{if(!b)return;const f=new File([b],'gribouille.png',{type:'image/png'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Gribouille'});return}}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gribouille.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say("Image enregistrée (si ton navigateur l'autorise).")},'image/png')}
+
+/* événements */
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b||b.dataset.t===S.tab)return;S.tab=b.dataset.t;cur.sol=false;save();buildTabs();buildOpts();render()});
+$('#opts').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const raw=b.dataset.v,v=raw==='true'?true:raw==='false'?false:isNaN(+raw)?raw:+raw;
+ if(b.dataset.c)S[b.dataset.c]=v;else S.o[S.tab][b.dataset.k]=v;save();buildOpts();render()});
+$('#again').addEventListener('click',()=>{seeds[S.tab]=newSeed();cur.sol=false;render()});
+$('#sol').addEventListener('click',()=>{if(!cur.job||!cur.job.solution)return;cur.sol=!cur.sol;paint(false)});
+$('#go').addEventListener('click',doPrint);
+$('#pr').addEventListener('click',async()=>{if(printing.on)return;if(BT.dev&&BT.dev.gatt.connected){BT.dev.gatt.disconnect();BT.dev=null;BT.tx=null;setConn();say('Imprimante déconnectée.');return}
+ const pb=btProblem();if(pb){say(pb,1);return}try{await connect()}catch(e){if(e&&e.name==='NotFoundError')return say('');say('Connexion impossible : '+(e.message||e),1)}});
+$('#share').addEventListener('click',shareImg);
+const bind=(id,k,num)=>{const el=$(id);if(el.type==='checkbox'){el.checked=!!S[k];el.addEventListener('change',()=>{S[k]=el.checked;save()})}else{el.value=String(S[k]);el.addEventListener('change',()=>{S[k]=num?+el.value:el.value;save();if(k==='paper')render()})}};
+bind('#s-dark','dark',1);bind('#s-proto','proto');bind('#s-paper','paper',1);bind('#s-feed','feed',1);bind('#s-slow','slow');bind('#s-flip','flip');bind('#s-all','all');
+
+if(window.self!==window.top||window.AndroidBle)$('#share').closest('.acts').hidden=true;
+const pb=btProblem();if(pb){$('#warn').textContent=pb;$('#warn').classList.add('on')}
+else if(navigator.bluetooth.getAvailability){navigator.bluetooth.getAvailability().then(ok=>{if(!ok){$('#warn').textContent="Le Bluetooth du téléphone a l'air coupé : active-le pour imprimer.";$('#warn').classList.add('on')}}).catch(()=>{})}
+buildTabs();buildOpts();setConn();render();
+fontsReady().then(()=>{if(S.tab==='name')render()});
+window.__grib={GEN,S,seeds,render,catP,mxwP,crc8,rowBytes,bitsOf,rngFrom,cur};
+}
+</script>
+</body>
+</html>
